@@ -113,6 +113,7 @@ const GLYPH = { doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17
   github: '<path d="M9 19c-4 1.300-4-2-6-2.500M15 21v-3.500a3 3 0 00-.800-2.300c2.800-.300 5.800-1.400 5.800-6.200a4.800 4.800 0 00-1.300-3.300 4.500 4.500 0 00-.100-3.300s-1.100-.300-3.500 1.300a12 12 0 00-6.200 0C6.500 2.100 5.400 2.400 5.400 2.400a4.500 4.500 0 00-.100 3.300A4.800 4.800 0 004 9c0 4.800 3 5.900 5.800 6.200A3 3 0 009 17.500V21"/>' };
 const glyph = (k, sz = 22) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[k]}</svg>`;
 const stats = id => `<ul class="stats">${STATS[id].map(([a, b]) => GLYPH[a] ? `<li class="ic"><i>${glyph(a, 26)}</i><span>${esc(b)}</span></li>` : `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
+const filmB = `<button class="film-b" type="button" data-film="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Watch the film</span></button>`;
 const back = `<button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>`;
 const conn = id => { const l = LINKS.filter(x => x[0] === id || x[1] === id); return l.length ? `<div class="conn"><p>Connected to</p>${l.map(x => { const o = x[0] === id ? x[1] : x[0]; return `<button type="button" data-go="${o}" title="${esc(x[2])}"><b>${esc(SHORT[o])}</b></button>`; }).join('')}</div>` : ''; };
 const ICON = { cv: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>', voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
@@ -127,6 +128,7 @@ const panel = p => `
       <p class="pgroup">${esc(p.group)}</p>
       <h2>${esc(p.title)}</h2>
       ${stats(p.id)}
+      ${filmB}
       <p class="stack">${p.stack.split(', ').map(t => `<span>${esc(t)}</span>`).join('')}</p>
       ${p.note ? `<p class="pnote">${esc(p.note)}</p>` : ''}
       ${p.links ? `<p class="plinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</p>` : ''}
@@ -169,6 +171,7 @@ const html = `<!DOCTYPE html>
       <h2>One planner, many agents, nothing trusted until it is checked</h2>
       <p class="pline">A planner splits the job. Workers run in parallel. A second, independent model checks each result, and only what passes is merged.</p>
       <p class="pline">The films on this site were built the same way: 15 builder agents, 15 independent reviewers and 5 final checkers.</p>
+      ${filmB}
       <p class="stack" id="hero-cap" aria-hidden="true"></p>
     </div>
     <div class="pstage"><div class="stage glstage" data-gl="hero"></div></div>

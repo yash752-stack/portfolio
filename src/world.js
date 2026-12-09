@@ -958,6 +958,8 @@
       if (!reduce) { side.subVectors(camT, camC).cross(UP).normalize(); camC.addScaledVector(side, sin(now * .13) * d * (state.focus ? .012 : .02)); camC.y += sin(now * .1) * d * .006; }
       camera.position.copy(camC); camera.up.copy(UP); camera.lookAt(camT); if (roll) camera.rotateZ(roll);
       const fv = FOV + 9 * warp; if (Math.abs(fv - fovNow) > .01) { fovNow = fv; camera.fov = fv; camera.updateProjectionMatrix(); }
+      /* the page can slide the picture sideways or up, so the station sits beside its info card instead of under it */
+      { const ox = state.sx || 0, oy = state.sy || 0; if (ox || oy) { camera.setViewOffset(W, H, ox * W, oy * H, W, H); offOn = true; } else if (offOn) { camera.clearViewOffset(); offOn = false; } }
       return { yaw: Math.atan2(camC.x - camT.x, camC.z - camT.z), d, G };
     }
 
@@ -971,6 +973,7 @@
     new ResizeObserver(resize).observe(canvas);
     applyScale(BOOST); resize();
 
+    let offOn = false;
     const project = (x, y, z, out) => { v.set(x, y, z).project(camera); out[0] = (v.x * .5 + .5) * W; out[1] = (-v.y * .5 + .5) * H; out[2] = v.z; return out; };
     const scr = [0, 0, 0], col = new THREE.Color();
     const put = (arr, o, c, k) => { arr[o] = c.r * k; arr[o + 1] = c.g * k; arr[o + 2] = c.b * k; };

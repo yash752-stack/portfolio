@@ -113,6 +113,13 @@
     else { if (!h._g && PF.glMount && PF.gls[h.dataset.gl]) h._g = PF.glMount(h, h.dataset.gl) || 1; if (h._replay) h._replay(); }
   }
 
+  function setFilm(el, on) {
+    el.classList.toggle('open', on);
+    const b = el.querySelector('.film-b span'); if (b) b.textContent = on ? 'Back to the model' : 'Watch the film';
+    if (on) requestAnimationFrame(() => restart(el));
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-film]'); if (!b) return; const el = b.closest('.panel'); setFilm(el, !el.classList.contains('open')); });
+
   function frame(ms) {
     requestAnimationFrame(frame);
     const dt = lastT ? Math.min(.1, (ms - lastT) / 1000) : 1 / 60; lastT = ms;
@@ -133,10 +140,15 @@
         el.style.transform = v >= 1 || reduce ? '' : `scale(${(.94 + .06 * v).toFixed(4)})`; }
       const on = v > .35;
       if (on !== !!el._on) { el._on = on; el.classList.toggle('on', on);
-        if (on) { restart(el); if (W) W.seen(ids[i]); ticks[i].classList.add('seen'); items[i].classList.add('seen'); labels[ids[i]].classList.add('seen'); } }
+        if (!on && el.classList.contains('open')) setFilm(el, false);
+        if (on) { if (W) W.seen(ids[i]); ticks[i].classList.add('seen'); items[i].classList.add('seen'); labels[ids[i]].classList.add('seen'); } }
     });
     state.focus = bare ? null : peek || (near >= 1 && off < .42 && mapE < .5 ? ids[near - 1] : null);
-    state.dim = cover >= 1 && quiet > 20 && !peek && !mapOn;                              /* a panel fills the screen: let the world idle */
+    /* at a stop the station stays in view beside its card: slide the picture right on wide screens, up on phones */
+    const cur = near >= 1 ? panels[near - 1] : null, full = !!cur && (cur.classList.contains('open') || ids[near - 1] === 'hire');
+    const slide = cur && !full && !bare ? parseFloat(cur._k || 0) * (1 - mapE) : 0, wideNow = window.innerWidth > 900 && window.innerWidth > window.innerHeight;
+    state.sx = wideNow ? -.17 * slide : 0; state.sy = wideNow ? 0 : .02 * slide;
+    state.dim = full && cover >= 1 && quiet > 20 && !peek && !mapOn;                              /* a panel fills the screen: let the world idle */
 
     /* labels: all of them at home and on the map; while travelling, the ones near the camera's path */
     const layer = Math.max(1 - smooth(clamp((p - .1) / .32, 0, 1)), smooth(clamp((mapE - .3) / .45, 0, 1)));
