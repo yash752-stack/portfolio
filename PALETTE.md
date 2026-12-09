@@ -14,8 +14,8 @@ A warm light on a cool neutral ground is the most restful strong contrast there 
 | Structure mid | steel | #8A93A6 | secondary strokes, secondary text, idle edge lines |
 | Muted text | fog | #707A8E | captions |
 | Structure light | pearl | #E8ECF4 | primary text, primary strokes, lit faces |
-| LIVE | gold | #FFB84D | the thing flowing / being worked on / in focus / the call to action. Highlight #FFE2A8, deep #B8791F |
-| DONE | mint | #3FE0A5 | verified, finished, visited. Only ever at the end of a beat |
+| LIVE | gold | #6FC3FF | the thing flowing / being worked on / in focus / the call to action. Highlight #C9E8FF, deep #2F7FBF |
+| DONE | mint | #E8ECF4 | verified, finished, visited. Only ever at the end of a beat |
 | Skin (films only) | | #E3B38F / #CF9B78 | people in the SVG films |
 
 Rules
@@ -26,4 +26,4 @@ Rules
   night #0F1030 -> #08090D | card #FFFFFF -> #11131A | ground #EEF0F6 -> #08090D | tint #E3E6F4 -> #1A1D27 | line #CED3E4 -> #2A2F3D | grey #A9AFC8 -> #5D6679
   ink #16163A -> #E8ECF4 | ink2 #5A5E82 -> #A9B1C2 | ink3 #8B90AE -> #707A8E
   agent / IND #3D3BD9 #4B49E0 -> pearl-steel #C9D0DE in films, graphite #3A4152 for 3D faces | agent2 / VIO #8E8CF0 -> steel #8A93A6 | PALE #C9C8F8 -> pearl #E8ECF4 | DARK #2B2C78 -> slate #1A1D27
-  live #FF4D6D -> gold #FFB84D | done #12A677 -> mint #3FE0A5
+  live #FF4D6D -> gold #6FC3FF | done #12A677 -> mint #E8ECF4

@@ -211,7 +211,7 @@ PF.gl({
     const sunHalo2 = mesh(new THREE.RingGeometry(.97, 1, 48), bas(C.live, { transparent: true, depthWrite: false }), sunG);
     const RAYN = 12, rayM = inst(new THREE.SphereGeometry(1, 8, 6), bas(C.live, { transparent: true, opacity: .75 }), RAYN, world);
     const SD = new THREE.Vector3(), SP = new THREE.Vector3();
-    const warm = col('#FFE2A8'), white = col('#FFF6E6'), coolSky = col('#5D6679'), daySky = col('#C9D0DE'), gnd = col('#2A2F3D');
+    const warm = col('#C9E8FF'), white = col('#FFF6E6'), coolSky = col('#5D6679'), daySky = col('#C9D0DE'), gnd = col('#2A2F3D');
     const PHASE = .0604, PERIOD = 17.6, HOUR0 = 13.5;
     const loopHour = now => 5.7 + ((((now / PERIOD + PHASE) % 1) + 1) % 1) * 12.8;
 

@@ -90,8 +90,31 @@ const stations = [{ id: 'how', name: 'How I work', slot: -1 },
   ...GROUPS.flatMap((g, gi) => g.projects.map((p, i) => ({ id: p.id, name: SHORT[p.id], slot: BASE[gi] + i }))),
   { id: 'hire', name: 'Hire me', slot: 0 }];
 const DATA = { stations, links: LINKS, groups: GROUPS.map((g, gi) => ({ title: g.title, slot: BASE[gi] + (g.projects.length - 1) / 2 })) };
+/* The three things worth reading about each project: a big figure (or an icon) and a few words. Every figure is taken from that project's `facts`. */
+const STATS = {
+  classroom: [['24', 'cameras live, 8 centres, 4 GPUs'], ['7 of 14', 'confirmed cheating moments found'], ['$0.27', 'per camera-hour, checks included']],
+  callai: [['4,183', 'calls tested, 111 hours'], ['24.1%', 'word error rate'], ['₹0.13', 'per call']],
+  voicekb: [['1,941', 'knowledge rows, each with its source'], ['53 of 60', 'real questions: right row in the top 5'], ['2', 'judges must pick the same row']],
+  eyeside: [['97.6%', 'cross-validated accuracy'], ['68,235', 'scanner photos sorted'], ['2', 'models must agree']],
+  finrag: [['61%', 'less memory, 950 MB to 370 MB'], ['doc', 'Answers only from retrieved text'], ['link', 'Live app you can try']],
+  focusguard: [['56', 'exercises in the gym planner'], ['lock', 'Blocks Reels and Shorts'], ['cam', 'Food photo read into macros']],
+  vektor: [['21', 'walls read from a floor-plan PDF'], ['4', 'openings found'], ['sun', 'True sun position']],
+  jobhunter: [['3', 'job feeds, plus browser portals'], ['lock', 'Never-apply list'], ['clock', 'Daily caps per portal']],
+  renewal: [['15·10·5', 'days before the renewal date'], ['4', 'channels'], ['9 AM', 'every day']],
+  camview: [['30', 'exam bodies, about, on one template'], ['11', 'exams matched, zero mismatches'], ['undo', 'Rolls back on a failed deploy']],
+  cardcheck: [['447', 'automated tests'], ['13', 'simulated cards in demo mode'], ['doc', 'Offline outbox to a Google Sheet']],
+  decks: [['29', 'slides in one deck'], ['15 min', 'of animation, about'], ['doc', 'One HTML file']]
+};
+const GLYPH = { doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', link: '<path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  undo: '<path d="M4 9h10a6 6 0 010 12H9"/><path d="M8 5L4 9l4 4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>', linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2.500 2.500 0 015 0v4M12 10v7"/>',
+  github: '<path d="M9 19c-4 1.300-4-2-6-2.500M15 21v-3.500a3 3 0 00-.800-2.300c2.800-.300 5.800-1.400 5.800-6.200a4.800 4.800 0 00-1.300-3.300 4.500 4.500 0 00-.100-3.300s-1.100-.300-3.500 1.300a12 12 0 00-6.200 0C6.500 2.100 5.400 2.400 5.400 2.400a4.500 4.500 0 00-.100 3.300A4.800 4.800 0 004 9c0 4.800 3 5.900 5.800 6.200A3 3 0 009 17.500V21"/>' };
+const glyph = (k, sz = 22) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[k]}</svg>`;
+const stats = id => `<ul class="stats">${STATS[id].map(([a, b]) => GLYPH[a] ? `<li class="ic"><i>${glyph(a, 26)}</i><span>${esc(b)}</span></li>` : `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
 const back = `<button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>`;
-const conn = id => { const l = LINKS.filter(x => x[0] === id || x[1] === id); return l.length ? `<div class="conn"><p>Connected to</p>${l.map(x => { const o = x[0] === id ? x[1] : x[0]; return `<button type="button" data-go="${o}"><b>${esc(SHORT[o])}</b><span>${esc(x[2])}</span></button>`; }).join('')}</div>` : ''; };
+const conn = id => { const l = LINKS.filter(x => x[0] === id || x[1] === id); return l.length ? `<div class="conn"><p>Connected to</p>${l.map(x => { const o = x[0] === id ? x[1] : x[0]; return `<button type="button" data-go="${o}" title="${esc(x[2])}"><b>${esc(SHORT[o])}</b></button>`; }).join('')}</div>` : ''; };
 const ICON = { cv: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>', voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
   agents: '<circle cx="5" cy="12" r="2.500"/><circle cx="19" cy="6" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M7.500 11l9-4M7.500 13l9 4"/>', web: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.500h.01M10 6.500h.01"/>' };
 const svc = (k, t, d) => `<li><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg><b>${t}</b><span>${d}</span></li>`;
@@ -103,9 +126,9 @@ const panel = p => `
       ${back}
       <p class="pgroup">${esc(p.group)}</p>
       <h2>${esc(p.title)}</h2>
-      <p class="pline">${esc(p.line)}</p>
-      <ul class="facts">${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-      <p class="stack">${esc(p.stack)}${p.note ? ' ' + esc(p.note) : ''}</p>
+      ${stats(p.id)}
+      <p class="stack">${p.stack.split(', ').map(t => `<span>${esc(t)}</span>`).join('')}</p>
+      ${p.note ? `<p class="pnote">${esc(p.note)}</p>` : ''}
       ${p.links ? `<p class="plinks">${p.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</p>` : ''}
       ${conn(p.id)}
     </div>
@@ -129,12 +152,12 @@ const html = `<!DOCTYPE html>
 <header class="top">
   <a class="mark" href="#" data-home="1">${ME.name}</a>
   <nav class="nav" aria-label="Sections"><a href="#how" data-go="how">How I work</a><a href="#map" data-map="1">All work</a><a href="#hire" data-go="hire">Hire me</a></nav>
-  <a class="btn small" href="mailto:${ME.email}">Email me</a>
+  <a class="btn small" href="mailto:${ME.email}">${glyph('mail', 18)}Email me</a>
 </header>
 
 <section class="home" id="home" aria-label="Introduction">
   <h1>I build AI systems that check their own work.</h1>
-  <p class="lede">Computer vision, voice and LLM agents, and the web apps around them. Based in ${ME.place}. Open to freelance projects.</p>
+  <p class="lede">Computer vision, voice and LLM agents, and the web apps around them.<span class="lede-x"> Based in ${ME.place}. Open to freelance projects.</span></p>
   <button class="cue" type="button" data-go="how"><span class="cue-l" aria-hidden="true"><i></i></span><span class="cue-t"><b>Scroll to start</b><span class="k-key">Arrow keys move one stop. Press / to see all ${stations.length} stops.</span><span class="k-touch">Swipe up to move one stop. Tap the stop name below to see all ${stations.length}.</span></span></button>
 </section>
 
@@ -162,7 +185,7 @@ ${all.map(panel).join('\n')}
         ${svc('agents', 'Agent workflows', 'Multi-step LLM pipelines with a checker on every step and a cost you can read.')}
         ${svc('web', 'Web apps and automation', 'FastAPI portals, dashboards, desktop tools and Google Sheets automations.')}
       </ul>
-      <p class="cta"><a class="btn" href="mailto:${ME.email}">${ME.email}</a><a class="btn ghost" href="${ME.github}" target="_blank" rel="noopener">GitHub</a><a class="btn ghost" href="${ME.linkedin}" target="_blank" rel="noopener">LinkedIn</a></p>
+      <p class="cta"><a class="btn" href="mailto:${ME.email}">${glyph('mail')}${ME.email}</a><a class="btn ghost" href="${ME.linkedin}" target="_blank" rel="noopener">${glyph('linkedin')}LinkedIn</a><a class="btn ghost" href="${ME.github}" target="_blank" rel="noopener">${glyph('github')}GitHub</a></p>
       <p class="fine">${ME.name}, ${ME.place}. Every figure on this page comes from the project's own records.</p>
     </div>
   </section>

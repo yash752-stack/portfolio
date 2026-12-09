@@ -23,7 +23,7 @@ PF.gl({
 
     /* palette: THREE colours for lit meshes, raw display triples for the additive shaders */
     /* ink ground, graphite/steel/pearl structure, gold = being worked on, mint = verified */
-    const C = { ind: new THREE.Color(0x3A4152), vio: new THREE.Color(0x8A93A6), live: new THREE.Color(0xFFB84D), done: new THREE.Color(0x3FE0A5),
+    const C = { ind: new THREE.Color(0x3A4152), vio: new THREE.Color(0x8A93A6), live: new THREE.Color(0x6FC3FF), done: new THREE.Color(0xE8ECF4),
       pale: new THREE.Color(0xE8ECF4), white: new THREE.Color(0xF4F6FA), idle: new THREE.Color(0x4A5266), black: new THREE.Color(0x000000) };
     const S = { ind: [.36, .4, .475], vio: [.541, .576, .651], live: [1, .722, .302], done: [.247, .878, .647], pale: [.91, .925, .957] };
 
@@ -62,7 +62,7 @@ PF.gl({
     const packets = inst(new THREE.OctahedronGeometry(.13 * BS, 0), flat(), NW + 1);                  /* task / result packets */
     const NB = NW + NC + 7;
     const bursts = inst(new THREE.RingGeometry(.975, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), NB);
-    const planner = new THREE.Mesh(new THREE.IcosahedronGeometry(.82 * BS, 0), new THREE.MeshLambertMaterial({ color: 0x3A4152, flatShading: true, emissive: 0xFFB84D, emissiveIntensity: 0 }));
+    const planner = new THREE.Mesh(new THREE.IcosahedronGeometry(.82 * BS, 0), new THREE.MeshLambertMaterial({ color: 0x3A4152, flatShading: true, emissive: 0x6FC3FF, emissiveIntensity: 0 }));
     world.add(planner);
 
     /* checker ring: thin torus, inner torus, a dial of ticks that turns the other way */
@@ -93,8 +93,8 @@ PF.gl({
     const gemGeo = new THREE.BufferGeometry(), gemPos = new Float32Array(NF * 9), gemCol = new Float32Array(NF * 9);
     gemGeo.setAttribute('position', new THREE.BufferAttribute(gemPos, 3).setUsage(THREE.DynamicDrawUsage));
     gemGeo.setAttribute('color', new THREE.BufferAttribute(gemCol, 3).setUsage(THREE.DynamicDrawUsage));
-    const gemMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: 0x3FE0A5, emissiveIntensity: .1 });
-    gemMat.color.setScalar(.62); /* keeps lit facets near mint #3FE0A5 instead of blowing out to white */
+    const gemMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: 0xE8ECF4, emissiveIntensity: .1 });
+    gemMat.color.setScalar(.62); /* keeps lit facets near mint #E8ECF4 instead of blowing out to white */
     const gem = new THREE.Mesh(gemGeo, gemMat); gem.frustumCulled = false; gemG.add(gem);
     const edgeGeo = new THREE.BufferGeometry(); edgeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(edgeArr), 3));
     const edgeMat = new THREE.LineBasicMaterial({ color: 0x8A93A6, transparent: true, opacity: .4, depthWrite: false });

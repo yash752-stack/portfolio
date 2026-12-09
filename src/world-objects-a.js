@@ -20,7 +20,7 @@
   const hash = n => fr(sin(n * 127.1 + 311.7) * 43758.5453);
   const angTo = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
   /* the palette (PALETTE.md); T.C wins once world.js carries the new keys */
-  const DEF = { IND: 0x3A4152, VIO: 0x8A93A6, PALE: 0xE8ECF4, DARK: 0x1A1D27, LIVE: 0xFFB84D, DONE: 0x3FE0A5, NIGHT: 0x08090D, GOLD_HI: 0xFFE2A8, COAL: 0x11131A, SEAM: 0x2A2F3D };
+  const DEF = { IND: 0x3A4152, VIO: 0x8A93A6, PALE: 0xE8ECF4, DARK: 0x1A1D27, LIVE: 0x6FC3FF, DONE: 0xE8ECF4, NIGHT: 0x08090D, GOLD_HI: 0xC9E8FF, COAL: 0x11131A, SEAM: 0x2A2F3D };
 
   let THREE = null, D = null, TX = null, camW = null, lv = null, camOk = false; const mats = {};
   function setup(T) { if (THREE) return; THREE = T.THREE; D = new THREE.Object3D(); D.rotation.order = 'YXZ'; TX = T.glowTex; camW = new THREE.Vector3(); lv = new THREE.Vector3(); }

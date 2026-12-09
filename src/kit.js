@@ -28,7 +28,7 @@
     C: {
       ground: '#08090D', card: '#11131A', tint: '#1A1D27', line: '#2A2F3D', grey: '#5D6679',
       ink: '#E8ECF4', ink2: '#A9B1C2', ink3: '#707A8E',
-      agent: '#C9D0DE', agent2: '#8A93A6', live: '#FFB84D', done: '#3FE0A5', night: '#08090D', skin: '#E3B38F', skin2: '#CF9B78'
+      agent: '#C9D0DE', agent2: '#8A93A6', live: '#6FC3FF', done: '#E8ECF4', night: '#08090D', skin: '#E3B38F', skin2: '#CF9B78'
     },
     /* easing */
     ease: t => 1 - Math.pow(1 - clamp(t, 0, 1), 3),

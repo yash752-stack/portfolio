@@ -4,13 +4,12 @@
 :root{
   --bg:#08090D;--coal:#11131A;--slate:#1A1D27;--seam:#2A2F3D;--graphite:#3A4152;
   --steel:#8A93A6;--fog:#707A8E;--pearl:#E8ECF4;--pearl2:#B4BBC9;
-  --gold:#FFB84D;--gold-hi:#FFE2A8;--gold-dp:#B8791F;--mint:#3FE0A5;--on-gold:#08090D;
+  --gold:#6FC3FF;--gold-hi:#C9E8FF;--gold-dp:#2F7FBF;--mint:#E8ECF4;--on-gold:#08090D;
   --coal-a:rgba(17,19,26,.95);--coal-b:rgba(17,19,26,.84);--bg-a:rgba(8,9,13,.92);
   --pad:clamp(18px,3.4vw,56px);--top:64px;--bar:68px;--r:22px;
 }
 *{box-sizing:border-box}
-html{overflow:hidden;overscroll-behavior:none;scrollbar-width:none;background:var(--bg)}
-html::-webkit-scrollbar{display:none}
+html{background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--graphite) transparent}
 body{margin:0;background:var(--bg);color:var(--pearl);font-family:"Syne","Segoe UI",system-ui,sans-serif;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:hidden}
 a{color:inherit}
 button{font:inherit;color:inherit}
@@ -29,19 +28,19 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 .nav a{text-decoration:none;color:var(--steel);white-space:nowrap;padding:4px 0;box-shadow:inset 0 -2px 0 transparent}
 .nav a:hover{color:var(--pearl)}
 .nav a.on{color:var(--pearl);box-shadow:inset 0 -2px 0 var(--gold)}
-.btn{display:inline-block;padding:13px 22px;border-radius:999px;background:var(--gold);color:var(--on-gold);text-decoration:none;font-weight:600;font-size:16px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:999px;background:var(--gold);color:var(--on-gold);text-decoration:none;font-weight:600;font-size:16px;white-space:nowrap}
 .btn:hover{background:var(--gold-hi)}
 .btn.small{padding:9px 17px;font-size:14.5px}
 .btn.ghost{background:transparent;color:var(--pearl);box-shadow:inset 0 0 0 1.5px var(--seam)}
 .btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--steel)}
 
 /* home: the headline floats over the world. site.js lifts each line away as the camera leaves */
-.home{position:fixed;z-index:2;left:var(--pad);right:var(--pad);bottom:calc(var(--bar) + clamp(18px,4.5vh,50px));max-width:1000px;pointer-events:none}
-.home>*{will-change:opacity,transform}
+/* the page is an ordinary scrolling document laid over the fixed 3D canvas */
+.home{position:relative;z-index:2;box-sizing:border-box;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) calc(var(--bar) + clamp(18px,4.5vh,50px));pointer-events:none}
+.home>*{max-width:1000px}
 .home h1{font-size:clamp(34px,5.4vw,88px);letter-spacing:-.04em;line-height:.98}
 .lede{font-size:clamp(16px,1.3vw,20px);max-width:36em;margin:20px 0 0;color:var(--pearl2);font-weight:500}
-.cue{display:flex;align-items:center;gap:14px;margin:22px 0 0;padding:6px 14px 6px 0;border:0;background:none;cursor:pointer;text-align:left;pointer-events:none}
-.home.live .cue{pointer-events:auto}
+.cue{display:flex;align-items:center;gap:14px;margin:22px 0 0;padding:6px 14px 6px 0;border:0;background:none;cursor:pointer;text-align:left;pointer-events:auto;align-self:flex-start}
 .cue-t{display:flex;flex-direction:column;gap:2px}
 .cue-t b{font-size:15px;font-weight:600}
 .cue-t span{font-size:13.5px;color:var(--steel);font-weight:500}
@@ -64,33 +63,47 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 .wg{font-size:13px;font-weight:600;color:var(--fog);white-space:nowrap;max-width:none}
 .bare #wlabels,.bare .home,.bare .bar,.bare .top,.bare .index{display:none}
 
-/* panels: one per station. site.js writes clip-path and opacity per frame, so the panel grows out of its station */
-.panel{position:fixed;z-index:5;left:var(--pad);right:var(--pad);top:calc(var(--top) + 2px);bottom:calc(var(--bar) + 4px);display:none;opacity:0;border-radius:var(--r);background:var(--coal);box-shadow:inset 0 0 0 1px var(--seam);padding:clamp(16px,2vw,32px);will-change:clip-path,opacity}
-.panel.show{display:block}
-.proj.show{display:grid;grid-template-columns:minmax(250px,28fr) 72fr;gap:clamp(18px,2.6vw,48px);align-items:center}
+/* panels: one per stop, each a full screen tall, with open space between them where the world shows through */
+#panels{position:relative;z-index:5;pointer-events:none}
+.panel{position:relative;box-sizing:border-box;pointer-events:auto;height:calc(100vh - var(--top) - var(--bar) - 6px);height:calc(100svh - var(--top) - var(--bar) - 6px);margin:0 var(--pad) 70vh;border-radius:var(--r);background:var(--coal);box-shadow:inset 0 0 0 1px var(--seam);padding:clamp(16px,2vw,32px)}
+.panel:first-child{margin-top:60vh}
+.panel:last-child{margin-bottom:calc(var(--bar) + 4px)}
+.proj{display:grid;grid-template-columns:minmax(250px,28fr) 72fr;gap:clamp(18px,2.6vw,48px);align-items:center}
+/* the text of a panel rises in once, when the panel arrives */
+.ptext>*,.hire-in>*,.pstage{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.panel.on .ptext>*,.panel.on .hire-in>*,.panel.on .pstage{opacity:1;transform:none}
+.panel.on :is(.ptext,.hire-in)>:nth-child(2){transition-delay:.05s}.panel.on :is(.ptext,.hire-in)>:nth-child(3){transition-delay:.1s}.panel.on :is(.ptext,.hire-in)>:nth-child(4){transition-delay:.15s}.panel.on :is(.ptext,.hire-in)>:nth-child(n+5){transition-delay:.2s}
+/* pins for screenshots: one panel fixed in place, nothing else */
+.pinned #panels .panel{display:none}
+.pinned #panels .panel.pin{position:fixed;left:var(--pad);right:var(--pad);top:calc(var(--top) + 2px);margin:0}
+.pinned #panels .proj.pin{display:grid}.pinned #panels .hire.pin{display:block}
 .ptext{min-width:0;max-height:100%;overflow:auto;scrollbar-width:none}
 .ptext::-webkit-scrollbar{display:none}
-.ptext>*,.hire-in>*,.pstage{will-change:opacity,transform}
 .back{display:inline-flex;align-items:center;gap:6px;margin:0 0 clamp(10px,2vh,22px) -8px;padding:6px 12px 6px 8px;border:0;border-radius:999px;background:transparent;color:var(--steel);font-size:14px;font-weight:600;cursor:pointer}
 .back:hover{color:var(--pearl);background:var(--slate)}
 .pgroup{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--steel)}
 .proj h2{font-size:clamp(23px,2.3vw,38px)}
 .pline{margin:14px 0 0;color:var(--pearl2);font-weight:500;max-width:30em}
-.facts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px;font-size:15.5px;font-weight:500;max-width:30em}
-.facts li{position:relative;padding-left:20px;line-height:1.38}
-.facts li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:2px;border-radius:1px;background:var(--steel)}
-.stack{margin:16px 0 0;font-size:14px;color:var(--fog);max-width:32em;font-weight:500;}
+/* three things to read: a big figure or an icon, and a few words */
+.stats{list-style:none;margin:clamp(16px,3vh,30px) 0 0;padding:0;display:grid;gap:clamp(10px,1.8vh,18px)}
+.stats li{display:grid;grid-template-columns:minmax(4.2em,auto) 1fr;align-items:center;column-gap:16px;padding-top:clamp(10px,1.8vh,18px);border-top:1px solid var(--seam)}
+.stats b{font-size:clamp(26px,2.5vw,40px);font-weight:600;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.stats li:first-child b{color:var(--gold)}
+.stats i{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--slate);box-shadow:inset 0 0 0 1px var(--seam);color:var(--pearl)}
+.stats span{font-size:14.5px;color:var(--pearl2);font-weight:500;line-height:1.3}
+.stack{margin:clamp(14px,2.4vh,24px) 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.stack span{font-size:12.5px;font-weight:500;color:var(--steel);padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--seam);white-space:nowrap}
+.how .stack{display:block;font-size:14px;color:var(--fog)}
+.pnote{margin:10px 0 0;font-size:13px;color:var(--fog)}
 .plinks{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;font-weight:600}
 .plinks a{color:var(--gold);text-underline-offset:4px}
 .plinks a:hover{color:var(--gold-hi)}
-.conn{margin:clamp(12px,2.2vh,22px) 0 0;display:grid;gap:6px;max-width:30em}
-.conn p{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--fog)}
-.conn button{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;padding:7px 12px;border-radius:10px;background:var(--slate);box-shadow:inset 0 0 0 1px var(--seam);min-width:0}
-.conn b{flex:none;font-size:14px;font-weight:600}
-.conn span{flex:1;min-width:0;font-size:12.5px;color:var(--steel);font-weight:500;line-height:1.3}
-.conn button::after{content:"";flex:none;align-self:center;width:6px;height:6px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);opacity:.5}
+.conn{margin:clamp(12px,2.2vh,22px) 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.conn p{margin:0 6px 0 0;font-size:13px;font-weight:600;color:var(--fog)}
+.conn button{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:7px 12px;border-radius:999px;background:var(--slate);box-shadow:inset 0 0 0 1px var(--seam)}
+.conn b{font-size:13.5px;font-weight:600}
+.conn button::after{content:"";width:6px;height:6px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);opacity:.5}
 .conn button:hover,.conn button:focus-visible{background:var(--gold);color:var(--on-gold);box-shadow:none}
-.conn button:hover span,.conn button:focus-visible span{color:var(--on-gold)}
 .pstage{min-width:0;min-height:0;display:grid;place-items:center;height:100%;container-type:size}
 .pstage .stage{width:min(100cqw,calc(100cqh*1200/760));flex:none;box-shadow:0 0 0 1px var(--seam)}
 .pstage .stage .prog{display:none}
@@ -167,60 +180,92 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 .no-gl .wl{position:static;transform:none!important;opacity:1}
 .no-gl .wg{display:none}
 
-/* tablet and phone: text above, film below, still one screen */
+/* tablet and phone: one column. The film comes first at full width, then the words. A panel is at least one screen
+   tall and grows with its content; nothing inside it scrolls on its own. Bars sit inside the safe areas. */
 @media (max-width:900px),(orientation:portrait){
-  :root{--top:54px;--bar:62px;--r:18px}
+  :root{--top:54px;--bar:64px;--r:18px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--gap:10px}
+  html{overflow-x:clip}
+  #wlabels{overflow:hidden}
+  .top{height:calc(var(--top) + var(--sat));padding:var(--sat) max(14px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
   .nav{display:none}
-  .home{bottom:auto;top:calc(var(--top) + 8px)}
-  .home h1{font-size:clamp(30px,8.6vw,56px)}
-  .lede{margin-top:12px;font-size:15.5px}
-  .cue{margin-top:12px}
+  .top .btn.small{min-height:44px;padding:0 16px}
+  /* home: headline and lede at the top on a soft fade, the world below stays clear */
+  .home{z-index:4;justify-content:flex-start;min-height:100svh;padding:calc(var(--top) + var(--sat) + 6px) 16px 0;background:linear-gradient(var(--bg-a) 0,rgba(8,9,13,.78) 26svh,rgba(8,9,13,0) 40svh) no-repeat;background-size:100% 100svh}
+  .home h1{font-size:clamp(28px,8vw,54px)}
+  .lede{margin-top:10px;font-size:15px;line-height:1.4}
+  .cue{margin-top:12px;min-height:44px;padding:4px 0}
   .wl button{font-size:11.5px;padding:5px 9px}
   .wg{display:none}
-  .panel{left:8px;right:8px;top:var(--top);bottom:calc(var(--bar) + 2px);padding:14px}
-  .proj.show{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:12px;align-items:start}
-  .ptext{max-height:none;overflow:visible}
-  .back{margin-bottom:4px}
+  /* site.js lines a panel up at --top, which leaves out the notch: the panel's top runs under the bar and its padding makes up the difference */
+  .panel,.panel:first-child,.panel:last-child{margin-left:var(--gap);margin-right:var(--gap);padding:calc(var(--gap) + var(--sat)) var(--gap) 18px}
+  .panel{height:auto;min-height:calc(100vh - var(--top) - var(--bar) - 6px);min-height:calc(100svh - var(--top) - var(--bar) - var(--sab) - 6px)}
+  .panel:last-child{margin-bottom:calc(var(--bar) + var(--sab) + 4px)}
+  .proj{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+  .proj>*{flex:none}
+  .pstage{order:-1;height:auto;container-type:normal;display:block}
+  .pstage .stage{width:100%;border-radius:12px}
+  .ptext{max-height:none;overflow:visible;padding:0 6px}
+  .back{min-height:44px;margin:0 0 4px -8px}
   .pgroup{margin-bottom:6px;font-size:13px}
-  .proj h2{font-size:clamp(21px,5.4vw,32px)}
-  .pline{margin-top:8px;font-size:15px}
-  .how .pline+.pline{display:none}
-  .facts{margin-top:10px;gap:6px;font-size:14px}
-  .stack{display:none}
-  .plinks{margin-top:8px}
-  .conn{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-width:none}
-  .conn p{display:none}
-  .conn button{flex:none;width:auto;padding:6px 12px}
-  .conn span{display:none}
-  .pstage{align-items:center}
-  .stage{border-radius:16px}
-  .svc{grid-template-columns:1fr 1fr}
-  .svc svg{width:30px;height:30px;margin-bottom:6px}
-  .hire-in{justify-content:flex-start}
+  .proj h2{font-size:clamp(22px,6vw,32px)}
+  .pline{margin-top:10px;font-size:15px}
+  /* three figures in a row: figure over caption */
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+  .stats li{display:block;padding-top:12px}
+  .stats b{display:block;font-size:clamp(20px,5.6vw,30px);white-space:normal}
+  .stats i{width:38px;height:38px;border-radius:12px}
+  .stats i svg{width:22px;height:22px}
+  .stats span{display:block;margin-top:8px;font-size:13px}
+  .stack{margin-top:16px}
+  .stack span{font-size:12px}
+  .plinks{margin-top:10px;gap:0 18px}
+  .plinks a{display:inline-flex;align-items:center;min-height:44px}
+  .conn{gap:8px;margin-top:14px}
+  .conn p{flex-basis:100%;margin:0}
+  .conn button{min-height:44px;padding:0 16px}
+  /* hire: the four services in two columns, then the three ways to reach me, stacked */
+  .hire-in{height:auto;overflow:visible;justify-content:flex-start;gap:16px;padding:0 6px}
+  .hire-in .back{margin-bottom:-6px}
+  .hire h2{font-size:clamp(24px,6.6vw,40px)}
+  .svc{grid-template-columns:1fr 1fr;gap:16px 14px}
+  .svc li{padding-top:12px}
+  .svc svg{width:24px;height:24px;margin-bottom:6px}
+  .cta{flex-direction:column;gap:10px}
+  .cta .btn{justify-content:center;min-height:50px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+  .cta .btn svg{flex:none}
+  /* pinned for screenshots: what the top of a scrolled-to panel looks like */
+  .pinned #panels .panel.pin{left:var(--gap);right:var(--gap);top:calc(var(--top) + 2px);max-height:calc(100svh - var(--top) - var(--bar) - var(--sab) - 6px);overflow:hidden}
+  .pinned #panels .proj.pin{display:flex}
   /* bar: previous as an arrow, where-am-I in the middle, next with its name; the ticks become a thin strip on top */
-  .bar{gap:6px;padding:0 10px}
-  .here{flex:1;min-width:0;padding:0 10px 0 12px}
-  .prev{padding:0 10px}
+  .bar{height:calc(var(--bar) + var(--sab));padding:0 max(10px,env(safe-area-inset-right,0px)) var(--sab) max(10px,env(safe-area-inset-left,0px));gap:6px}
+  .here{flex:1 1 0;min-width:96px;height:48px;gap:10px;padding:0 10px 0 12px}
+  .step{height:48px;flex:0 1 auto;min-width:48px}
+  .prev{padding:0 12px}
   .prev .step-tx{display:none}
-  .next{max-width:44%}
+  .next{max-width:38%;padding:0 8px 0 10px;gap:6px}
+  .next .step-tx{min-width:0}
   .ticks{position:absolute;left:12px;right:12px;top:0;padding:0;gap:2px;pointer-events:none}
   .ticks li.gs{margin-left:8px}
   .ticks button{height:4px}
   .ticks button::before,.ticks li.cur button::before{top:0;height:3px}
   .ticks button::after{display:none}
-  .index{left:8px;right:8px;bottom:calc(var(--bar) + 4px);max-height:62%;padding:12px 14px 14px}
+  /* index: one sheet above the bar, its own scroll, the close button stays at the top */
+  .index{left:var(--gap);right:var(--gap);bottom:calc(var(--bar) + var(--sab) + 4px);max-height:calc(100dvh - var(--top) - var(--sat) - var(--bar) - var(--sab) - 14px);padding:0 14px 14px;overscroll-behavior:contain}
+  .idx-head{position:sticky;top:0;z-index:1;margin:0 -14px 4px;padding:6px 8px 6px 14px;background:var(--coal)}
+  .idx-x{min-height:44px;padding:0 12px}
   .idx-cols{grid-template-columns:1fr 1fr;gap:4px 16px}
-  .col:first-child,.col:last-child{grid-column:span 1}
+  .it{min-height:44px;align-items:center}
   .it .d{display:none}
 }
 @media (max-width:520px){
   body{font-size:16px}
-  .svc{gap:12px}
-  .svc b{font-size:16.5px}
-  .svc span{font-size:13.5px}
-  .btn.small{padding:8px 14px}
+  .lede-x{display:none}
+  .svc{gap:14px 12px}
+  .svc b{font-size:16px}
+  .svc span{font-size:13px}
   .idx-cols{grid-template-columns:1fr}
   .here kbd{display:none}
 }
-@media (max-height:620px) and (min-width:901px){.stack{display:none}.facts{font-size:14.5px;gap:6px}.conn span{display:none}}
-@media (prefers-reduced-motion:reduce){.cue-l i{animation:none;transform:translateY(13px)}.ticks button::before,.ticks button::after{transition:none}}
+@media (max-width:380px){.here-ic{display:none}.here{padding:0 8px 0 12px}.here-t{font-size:14.5px}}
+@media (max-height:620px) and (min-width:901px){.stack{display:none}}
+@media (prefers-reduced-motion:reduce){.ptext>*,.hire-in>*,.pstage{transition:none}.cue-l i{animation:none;transform:translateY(13px)}.ticks button::before,.ticks button::after{transition:none}}
