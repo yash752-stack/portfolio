@@ -159,8 +159,7 @@ const html = `<!DOCTYPE html>
 
 <section class="home" id="home" aria-label="Introduction">
   <h1>I build AI systems that check their own work.</h1>
-  <p class="lede">Computer vision, voice and LLM agents, and the web apps around them.<span class="lede-x"> Based in ${ME.place}. Open to freelance projects.</span></p>
-  <button class="cue" type="button" data-go="how"><span class="cue-l" aria-hidden="true"><i></i></span><span class="cue-t"><b>Scroll to start</b><span class="k-key">Arrow keys move one stop. Press / to see all ${stations.length} stops.</span><span class="k-touch">Swipe up to move one stop. Tap the stop name below to see all ${stations.length}.</span></span></button>
+  <button class="cue" type="button" data-go="how"><span class="cue-l" aria-hidden="true"><i></i></span><span class="cue-t"><b>Scroll to start</b></span></button>
 </section>
 
 <main id="panels">
