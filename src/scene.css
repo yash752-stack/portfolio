@@ -1,0 +1,68 @@
+/* Shared look of every SVG scene. Loaded by index.html and scene.html. */
+@font-face{font-family:"Syne";src:url("../vendor/fonts/syne-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:block}
+/* One typeface on the whole site: Syne. Scenes were laid out for a narrower face, so inside scenes the same Syne file is
+   registered under the scene family name at 86% glyph size, which keeps every label inside the space it was drawn for. */
+@font-face{font-family:"Hanken";src:url("../vendor/fonts/syne-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:block;size-adjust:86%}
+:root{
+  /* PALETTE.md: ink, pearl, gold, mint. The variable names are historical; the values are the palette. */
+  --ground:#08090D;--card:#11131A;--tint:#1A1D27;--line:#2A2F3D;--grey:#5D6679;
+  --ink:#E8ECF4;--ink2:#A9B1C2;--ink3:#707A8E;
+  --agent:#C9D0DE;--agent2:#8A93A6;--live:#FFB84D;--done:#3FE0A5;--night:#08090D;
+}
+.stage{position:relative;aspect-ratio:1200/760;background:var(--card);border-radius:28px;overflow:hidden;contain:layout paint}
+.stage svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:"Hanken","Segoe UI",sans-serif;text-rendering:optimizeSpeed}
+.stage .replay{position:absolute;right:14px;bottom:14px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--tint);color:var(--ink2);display:grid;place-items:center;cursor:pointer;padding:0}
+.stage .replay:hover{color:var(--agent);border-color:var(--agent2)}
+.stage .replay:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+.stage .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
+.stage .prog b{display:block;height:100%;background:var(--agent);transform-origin:0 50%;transform:scaleX(0);opacity:.55}
+
+/* every animated node scales and rotates about its own centre */
+svg.scene [data-e],svg.scene [data-a]{transform-box:fill-box;transform-origin:center}
+
+/* strokes: round caps and joins everywhere */
+svg.scene .ln{fill:none;stroke:var(--agent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .l2{fill:none;stroke:var(--agent2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .lg{fill:none;stroke:var(--grey);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .la{fill:none;stroke:var(--live);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .ld{fill:none;stroke:var(--done);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* .lw / .icw = stroke drawn ON a light fill (pearl, gold, mint, steel): ink on the dark card */
+svg.scene .lw{fill:none;stroke:var(--night);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .li{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .dash{stroke-dasharray:4 5}
+svg.scene .dot{stroke-dasharray:2 8}
+/* icons */
+svg.scene .ic{stroke:var(--agent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .icw{stroke:var(--night);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .ica{stroke:var(--live);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .icd{stroke:var(--done);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .ici{stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .icg{stroke:var(--grey);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .ics{stroke:var(--agent2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* fills */
+svg.scene .f-card{fill:var(--card)} svg.scene .f-tint{fill:var(--tint)} svg.scene .f-ground{fill:var(--ground)}
+svg.scene .f-agent{fill:var(--agent)} svg.scene .f-agent2{fill:var(--agent2)} svg.scene .f-live{fill:var(--live)}
+svg.scene .f-done{fill:var(--done)} svg.scene .f-ink{fill:var(--ink)} svg.scene .f-night{fill:var(--night)}
+svg.scene .f-grey{fill:var(--grey)} svg.scene .f-line{fill:var(--line)} svg.scene .f-none{fill:none}
+/* dark-card additions: graphite face, paper/screen (slate + seam), hair (graphite + pearl-steel edge) */
+svg.scene .f-graph{fill:#3A4152}
+svg.scene .f-paper{fill:var(--tint);stroke:var(--line);stroke-width:1.5}
+svg.scene .f-hair{fill:#3A4152;stroke:var(--agent);stroke-width:1.2;stroke-opacity:.55}
+/* card: slate surface with seam hairline, raised off the coal stage; .sh is its offset shadow (never a filter): near-black */
+svg.scene .cd{fill:var(--tint);stroke:var(--line);stroke-width:1.5}
+svg.scene .sh{fill:#000;opacity:.42}
+svg.scene .tl{fill:var(--tint);stroke:var(--line);stroke-width:1.5}
+svg.scene .bar{fill:var(--line)} svg.scene .bar2{fill:var(--grey)} svg.scene .barw{fill:var(--night);opacity:.35}
+/* pills: rect gets "pl [n|a|d|k]", its text gets "pt [n|a|d|k]" */
+svg.scene .pl{fill:var(--tint);stroke:var(--line);stroke-width:1.5}
+svg.scene .pl.n{fill:var(--agent);stroke:none} svg.scene .pl.a{fill:var(--live);stroke:none}
+svg.scene .pl.d{fill:var(--done);stroke:none} svg.scene .pl.k{fill:var(--ink);stroke:none}
+svg.scene text.pt{font-size:13.5px;font-weight:600;fill:var(--ink)}
+svg.scene text.pt.n,svg.scene text.pt.a,svg.scene text.pt.d,svg.scene text.pt.k{fill:var(--night)}
+/* type scale inside scenes */
+svg.scene text{font-size:17px;fill:var(--ink);font-weight:500}
+svg.scene .xs{font-size:12.5px} svg.scene .s{font-size:14.5px} svg.scene .l{font-size:22px;font-weight:600}
+svg.scene .xl{font-size:30px;font-weight:600;letter-spacing:-.01em}
+svg.scene .num{font-family:"Syne","Hanken",sans-serif;font-size:44px;font-weight:600;letter-spacing:-.02em}
+svg.scene .t2{fill:var(--ink2)} svg.scene .t3{fill:var(--ink3)} svg.scene .tw{fill:var(--night)} svg.scene .tk{fill:var(--night)} svg.scene .tp{fill:var(--ink)} svg.scene .ta{fill:var(--live)}
+svg.scene .tg{fill:var(--agent)} svg.scene .td{fill:var(--done)} svg.scene .b{font-weight:600} svg.scene .mid{text-anchor:middle} svg.scene .end{text-anchor:end}

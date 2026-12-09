@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Yash Chaudhary | AI engineer for hire</title>
+<meta name="description" content="Computer vision, voice and LLM agents, and the web apps around them. Freelance AI engineer in Noida, India.">
+<link rel="stylesheet" href="src/scene.css">
+<link rel="stylesheet" href="src/site.css">
+<script>addEventListener('error', function (e) { document.documentElement.setAttribute('data-err', 'JS' + 'ERR: ' + (e.message || e.type)); });</script>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="wlabels" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="#" data-home="1">Yash Chaudhary</a>
+  <nav class="nav" aria-label="Sections"><a href="#how" data-go="how">How I work</a><a href="#map" data-map="1">All work</a><a href="#hire" data-go="hire">Hire me</a></nav>
+  <a class="btn small" href="mailto:cyash621@gmail.com">Email me</a>
+</header>
+
+<section class="home" id="home" aria-label="Introduction">
+  <h1>I build AI systems that check their own work.</h1>
+  <p class="lede">Computer vision, voice and LLM agents, and the web apps around them. Based in Noida, India. Open to freelance projects.</p>
+  <button class="cue" type="button" data-go="how"><span class="cue-l" aria-hidden="true"><i></i></span><span class="cue-t"><b>Scroll to start</b><span class="k-key">Arrow keys move one stop. Press / to see all 14 stops.</span><span class="k-touch">Swipe up to move one stop. Tap the stop name below to see all 14.</span></span></button>
+</section>
+
+<main id="panels">
+  <section class="panel proj how" data-id="how" aria-label="How I work">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">How I work</p>
+      <h2>One planner, many agents, nothing trusted until it is checked</h2>
+      <p class="pline">A planner splits the job. Workers run in parallel. A second, independent model checks each result, and only what passes is merged.</p>
+      <p class="pline">The films on this site were built the same way: 15 builder agents, 15 independent reviewers and 5 final checkers.</p>
+      <p class="stack" id="hero-cap" aria-hidden="true"></p>
+    </div>
+    <div class="pstage"><div class="stage glstage" data-gl="hero"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="classroom" aria-label="Exam-hall cheating detection on live CCTV">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">AI that watches, listens and answers</p>
+      <h2>Exam-hall cheating detection on live CCTV</h2>
+      <p class="pline">Finds likely cheating from body pose alone, with no labelled cheating data. A vision-language model then checks every flag.</p>
+      <ul class="facts"><li>24 cameras across 8 centres on 4 GPUs, live on exam day</li><li>7 of 14 confirmed cheating moments found, at about 1 alert per person-hour</li><li>About $0.27 per camera-hour, model checks included</li></ul>
+      <p class="stack">YOLO11-pose, ByteTrack, Qwen3-VL, ffmpeg, AWS A10G</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="voicekb"><b>Voice bot</b><span>A second model checks every result</span></button><button type="button" data-go="eyeside"><b>Eye side</b><span>Computer vision</span></button><button type="button" data-go="camview"><b>CCTV portal</b><span>Exam CCTV</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="classroom"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="callai" aria-label="Speech analytics for a Hindi helpline">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">AI that watches, listens and answers</p>
+      <h2>Speech analytics for a Hindi helpline</h2>
+      <p class="pline">Turns Hindi and Hinglish call recordings into a transcript, a category, an agent score and a summary.</p>
+      <ul class="facts"><li>Tested on 4,183 calls (111 hours) at 24.1% word error rate</li><li>Sub-category accuracy 53.2%, up from 35.3% with the earlier LLM approach</li><li>About ₹0.13 per call, about 6 calls a minute</li></ul>
+      <p class="stack">Silero VAD, fine-tuned Whisper-turbo, bge-m3, Qwen3-4B on llama.cpp, AWS</p>
+      <p class="plinks"><a href="https://yash752-stack.github.io/call-analytics-demo/" target="_blank" rel="noopener">Demo with a synthetic call</a></p>
+      <div class="conn"><p>Connected to</p><button type="button" data-go="voicekb"><b>Voice bot</b><span>Hindi helpline audio</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="callai"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="voicekb" aria-label="A phone bot that speaks only when two models agree">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">AI that watches, listens and answers</p>
+      <h2>A phone bot that speaks only when two models agree</h2>
+      <p class="pline">Answer agent for a Hindi voice helpline. It never composes facts. It speaks an approved knowledge-base row or stays quiet.</p>
+      <ul class="facts"><li>1,941 knowledge rows, each carrying its source quote</li><li>Vector search put the right row in the top 5 for 53 of 60 real questions. Keyword search managed 20</li><li>Two judges from different model families must pick the same row</li></ul>
+      <p class="stack">Python, BM25, Gemini embeddings, two LLM judges, verifier</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="classroom"><b>Exam CCTV</b><span>A second model checks every result</span></button><button type="button" data-go="eyeside"><b>Eye side</b><span>Two models must agree</span></button><button type="button" data-go="callai"><b>Call analytics</b><span>Hindi helpline audio</span></button><button type="button" data-go="finrag"><b>Finance RAG</b><span>Answers only from retrieved text</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="voicekb"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="eyeside" aria-label="Left eye or right eye?">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">AI that watches, listens and answers</p>
+      <h2>Left eye or right eye?</h2>
+      <p class="pline">Tells whether an iris-scanner photo shows a left or a right eye. Runs on CPU only.</p>
+      <ul class="facts"><li>97.6% cross-validated accuracy on 207 hand-labelled scanner images</li><li>68,235 scanner photos sorted</li><li>Two models must agree. Anything unsure goes to a person</li></ul>
+      <p class="stack">Python, NumPy, OpenCV, HOG features</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="voicekb"><b>Voice bot</b><span>Two models must agree</span></button><button type="button" data-go="classroom"><b>Exam CCTV</b><span>Computer vision</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="eyeside"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="finrag" aria-label="Financial RAG assistant">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">AI that watches, listens and answers</p>
+      <h2>Financial RAG assistant</h2>
+      <p class="pline">Ask questions of financial documents. Answers come only from the text it retrieved.</p>
+      <ul class="facts"><li>Memory use cut 61%, from 950 MB to 370 MB</li></ul>
+      <p class="stack">Python, Streamlit, vector search</p>
+      <p class="plinks"><a href="https://financial-rag-assistant.streamlit.app/" target="_blank" rel="noopener">Live app</a><a href="https://github.com/yash752-stack/Financial-RAG-Assistant" target="_blank" rel="noopener">Code</a></p>
+      <div class="conn"><p>Connected to</p><button type="button" data-go="voicekb"><b>Voice bot</b><span>Answers only from retrieved text</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="finrag"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="focusguard" aria-label="An Android coach that acts, not just chats">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Software that acts on its own</p>
+      <h2>An Android coach that acts, not just chats</h2>
+      <p class="pline">Personal launcher and anti-distraction app. Its Gemini coach returns actions and the app carries them out.</p>
+      <ul class="facts"><li>Blocks Reels and Shorts, locks apps behind a PIN</li><li>Reads a food photo into macros</li><li>Gym planner with 56 exercises in eight groups</li></ul>
+      <p class="stack">Kotlin, Android accessibility service, Gemini API</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="vektor"><b>House in 3D</b><span>LLM output becomes whitelisted actions</span></button><button type="button" data-go="jobhunter"><b>Job search</b><span>Hard rules the software cannot skip</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="focusguard"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="vektor" aria-label="Design a house on your plot, in 3D">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Software that acts on its own</p>
+      <h2>Design a house on your plot, in 3D</h2>
+      <p class="pline">My own startup idea. Place a house on a plot, watch the real sun move across it, and see the cost as you go.</p>
+      <ul class="facts"><li>three.js viewer with true sun position</li><li>A floor-plan PDF read into 21 walls and 4 openings</li><li>An LLM reading of the plan becomes whitelisted build steps</li></ul>
+      <p class="stack">three.js, Vite, suncalc, Python, Blender Early stage. Cost rates are sample values.</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="focusguard"><b>Focus coach</b><span>LLM output becomes whitelisted actions</span></button><button type="button" data-go="decks"><b>Animated decks</b><span>3D and animation drawn in code</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage glstage" data-gl="vektor"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="jobhunter" aria-label="Job search with hard rules">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Software that acts on its own</p>
+      <h2>Job search with hard rules</h2>
+      <p class="pline">Desktop app that collects jobs from many portals, applies my rules and caps applications and emails per day.</p>
+      <ul class="facts"><li>Feeds from Greenhouse, Lever and Ashby, plus browser-driven portals</li><li>Never-apply list and a résumé chosen per role</li><li>Daily caps per portal</li></ul>
+      <p class="stack">Python, Flask, pywebview, SQLite, Playwright</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="focusguard"><b>Focus coach</b><span>Hard rules the software cannot skip</span></button><button type="button" data-go="renewal"><b>Renewals</b><span>Runs to a daily limit or schedule</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="jobhunter"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="renewal" aria-label="Renewal reminders from a Google Sheet">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Software that acts on its own</p>
+      <h2>Renewal reminders from a Google Sheet</h2>
+      <p class="pline">Alerts 15, 10 and 5 days before a renewal date, on Telegram, WhatsApp, SMS and email.</p>
+      <ul class="facts"><li>Runs every day at 9 AM</li><li>Skips rows marked renewed or cancelled</li><li>Every alert is written to a log tab</li></ul>
+      <p class="stack">Google Apps Script, Telegram bot, WhatsApp and SMS gateways</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="cardcheck"><b>Card checker</b><span>Google Sheets and Apps Script</span></button><button type="button" data-go="jobhunter"><b>Job search</b><span>Runs to a daily limit or schedule</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="renewal"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="camview" aria-label="Compliance portal for exam CCTV">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Web and desktop tools</p>
+      <h2>Compliance portal for exam CCTV</h2>
+      <p class="pline">Alert workbooks go in. An evidence vault, PDF reports, animated live reports, camera health and tickets come out.</p>
+      <ul class="facts"><li>One template serving about 30 exam bodies with no per-client code</li><li>11 exams matched from Excel to database to live report with zero mismatches</li><li>Deploys test on a clean copy, health-check and roll back on failure</li></ul>
+      <p class="stack">FastAPI, SQLite, Docker, AWS EC2 and S3</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="classroom"><b>Exam CCTV</b><span>Exam CCTV</span></button><button type="button" data-go="cardcheck"><b>Card checker</b><span>An audit trail for every check</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="camview"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="cardcheck" aria-label="Bulk memory-card checker with an audit trail">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Web and desktop tools</p>
+      <h2>Bulk memory-card checker with an audit trail</h2>
+      <p class="pline">Windows desktop app that checks many memory cards at once and records who checked what.</p>
+      <ul class="facts"><li>Sign-in, per-card results and a daily mail</li><li>Logs reach a Google Sheet through an offline outbox</li><li>447 automated tests, and a demo mode with 13 simulated cards</li></ul>
+      <p class="stack">C#, WPF, PowerShell installer, Apps Script</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="renewal"><b>Renewals</b><span>Google Sheets and Apps Script</span></button><button type="button" data-go="camview"><b>CCTV portal</b><span>An audit trail for every check</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="cardcheck"></div></div>
+  </section>
+
+  <section class="panel proj" data-id="decks" aria-label="Animated decks drawn in code">
+    <div class="ptext">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <p class="pgroup">Web and desktop tools</p>
+      <h2>Animated decks drawn in code</h2>
+      <p class="pline">Product decks where every page is an SVG scene on a timeline, shipped as one HTML file.</p>
+      <ul class="facts"><li>29 slides and about 15 minutes of animation in one deck</li><li>Every frame is a function of time, so the deck can seek anywhere</li><li>Built by waves of agents, one per slide, then checked</li></ul>
+      <p class="stack">HTML, SVG, JavaScript, Python build scripts</p>
+      
+      <div class="conn"><p>Connected to</p><button type="button" data-go="vektor"><b>House in 3D</b><span>3D and animation drawn in code</span></button></div>
+    </div>
+    <div class="pstage"><div class="stage" data-scene="decks"></div></div>
+  </section>
+
+  <section class="panel hire" data-id="hire" aria-label="Hire me">
+    <div class="hire-in">
+      <button class="back" type="button" data-map="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All work</button>
+      <h2>Tell me what you need. I reply with a plan and a quote.</h2>
+      <ul class="svc">
+        <li><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><b>Computer vision</b><span>Detection, pose and tracking on CCTV or camera feeds, tuned to the hardware you have.</span></li>
+        <li><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><b>Voice and chat agents</b><span>Speech-to-text pipelines, knowledge bases and answer bots that cite their source.</span></li>
+        <li><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.500"/><circle cx="19" cy="6" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M7.500 11l9-4M7.500 13l9 4"/></svg><b>Agent workflows</b><span>Multi-step LLM pipelines with a checker on every step and a cost you can read.</span></li>
+        <li><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.500h.01M10 6.500h.01"/></svg><b>Web apps and automation</b><span>FastAPI portals, dashboards, desktop tools and Google Sheets automations.</span></li>
+      </ul>
+      <p class="cta"><a class="btn" href="mailto:cyash621@gmail.com">cyash621@gmail.com</a><a class="btn ghost" href="https://github.com/yash752-stack" target="_blank" rel="noopener">GitHub</a><a class="btn ghost" href="https://www.linkedin.com/in/yash-chaudhary-9b1225259" target="_blank" rel="noopener">LinkedIn</a></p>
+      <p class="fine">Yash Chaudhary, Noida, India. Every figure on this page comes from the project's own records.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bar" id="bar" aria-label="Stops">
+  <button class="here" id="here" type="button" aria-expanded="false" aria-controls="index"><svg class="here-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="here-tx"><span class="here-n" id="hereN"></span><span class="here-t" id="hereT"></span></span><kbd aria-hidden="true">/</kbd></button>
+  <button class="step prev" id="prev" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="step-tx"><span class="step-k">Previous</span><span class="step-t" id="prevT"></span></span></button>
+  <ol class="ticks" id="ticks" aria-hidden="true"></ol>
+  <button class="step next" id="next" type="button"><span class="step-tx"><span class="step-k">Next</span><span class="step-t" id="nextT"></span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="sr" id="said" aria-live="polite"></span>
+</nav>
+<div class="index" id="index" role="dialog" aria-label="All stops" inert>
+  <div class="idx-head"><p>All stops</p><button class="idx-x" type="button" id="idxClose">Close<kbd aria-hidden="true">Esc</kbd></button></div>
+  <div class="idx-cols" id="idxCols"></div>
+</div>
+<div id="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<script>window.PF_DATA = {"stations":[{"id":"how","name":"How I work","slot":-1},{"id":"classroom","name":"Exam CCTV","slot":1},{"id":"callai","name":"Call analytics","slot":2},{"id":"voicekb","name":"Voice bot","slot":3},{"id":"eyeside","name":"Eye side","slot":4},{"id":"finrag","name":"Finance RAG","slot":5},{"id":"focusguard","name":"Focus coach","slot":7},{"id":"vektor","name":"House in 3D","slot":8},{"id":"jobhunter","name":"Job search","slot":9},{"id":"renewal","name":"Renewals","slot":10},{"id":"camview","name":"CCTV portal","slot":12},{"id":"cardcheck","name":"Card checker","slot":13},{"id":"decks","name":"Animated decks","slot":14},{"id":"hire","name":"Hire me","slot":0}],"links":[["classroom","voicekb","A second model checks every result"],["voicekb","eyeside","Two models must agree"],["classroom","eyeside","Computer vision"],["classroom","camview","Exam CCTV"],["callai","voicekb","Hindi helpline audio"],["voicekb","finrag","Answers only from retrieved text"],["focusguard","vektor","LLM output becomes whitelisted actions"],["focusguard","jobhunter","Hard rules the software cannot skip"],["renewal","cardcheck","Google Sheets and Apps Script"],["camview","cardcheck","An audit trail for every check"],["decks","vektor","3D and animation drawn in code"],["jobhunter","renewal","Runs to a daily limit or schedule"]],"groups":[{"title":"AI that watches, listens and answers","slot":3},{"title":"Software that acts on its own","slot":8.5},{"title":"Web and desktop tools","slot":13}]};</script>
+<script src="vendor/three.min.js"></script>
+<script src="src/kit.js"></script>
+<script src="src/gl.js"></script>
+<script src="src/world.js"></script>
+<script src="src/world-objects-a.js"></script>
+<script src="src/world-objects-b.js"></script>
+<script src="src/scenes/classroom.js"></script>
+<script src="src/scenes/callai.js"></script>
+<script src="src/scenes/voicekb.js"></script>
+<script src="src/scenes/eyeside.js"></script>
+<script src="src/scenes/finrag.js"></script>
+<script src="src/scenes/focusguard.js"></script>
+<script src="src/scenes/jobhunter.js"></script>
+<script src="src/scenes/renewal.js"></script>
+<script src="src/scenes/camview.js"></script>
+<script src="src/scenes/cardcheck.js"></script>
+<script src="src/scenes/decks.js"></script>
+<script src="src/gl/hero.js"></script>
+<script src="src/gl/vektor.js"></script>
+<script src="src/site.js"></script>
+</body>
+</html>

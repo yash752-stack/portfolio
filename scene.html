@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Scene harness</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="src/scene.css">
+<style>html,body{margin:0;background:#EEF0F6;height:100%}body{display:grid;place-items:center}
+#h{width:min(100vw,calc(100vh*1200/760))}</style></head>
+<body><div id="h" class="stage"></div>
+<script src="src/kit.js"></script>
+<script>
+/* scene.html?scene=<id>          plays the scene live
+   scene.html?scene=<id>&t=12.5   freezes it at t seconds (used for screenshots) */
+const p = new URLSearchParams(location.search), id = p.get('scene'), t = p.get('t');
+const s = document.createElement('script'); s.src = 'src/scenes/' + id + '.js';
+s.onload = () => { const h = document.getElementById('h');
+  if (t != null) PF.mount(h, id, { fixedT: parseFloat(t), bare: true }); else { h.setAttribute('data-scene', id); PF.boot(); }
+  document.title = 'ready'; };
+s.onerror = () => { document.body.textContent = 'scene file not found: ' + id; };
+window.addEventListener('error', e => { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:8px;color:#c00;font:14px monospace;background:#fff;padding:6px;z-index:9'; d.textContent = 'JS'+'ERR: ' + e.message + ' @' + e.lineno; document.body.appendChild(d); });
+document.head.appendChild(s);
+</script></body></html>

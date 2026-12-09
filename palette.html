@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palette: ink, pearl, gold, mint</title>
+<style>
+@font-face{font-family:"Syne";src:url("vendor/fonts/syne-latin-wght-normal.woff2") format("woff2");font-weight:400 800}
+*{box-sizing:border-box}
+body{margin:0;background:#08090D;color:#E8ECF4;font-family:"Syne",system-ui,sans-serif;padding:clamp(20px,4vw,56px);line-height:1.45}
+h1{font-size:clamp(30px,4.4vw,64px);letter-spacing:-.035em;line-height:1;margin:0 0 10px}
+h2{font-size:15px;font-weight:600;color:#707A8E;margin:44px 0 14px}
+p{color:#A9B1C2;max-width:44em;margin:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sw{border-radius:18px;padding:16px;min-height:132px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset 0 0 0 1px #2A2F3D}
+.sw b{font-size:17px;letter-spacing:-.01em}.sw span{font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.sw i{font-style:normal;font-size:12.5px;opacity:.75;margin-top:4px}
+.d{color:#E8ECF4}.l{color:#08090D}
+.lights .sw{min-height:190px}
+.demo{margin-top:14px;display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.card{background:#11131A;border-radius:22px;box-shadow:inset 0 0 0 1px #2A2F3D;padding:26px}
+.card h3{margin:0;font-size:clamp(22px,2.4vw,34px);letter-spacing:-.03em;line-height:1.05}
+.card p{margin-top:12px}
+ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px;font-weight:500}
+li{padding-left:22px;position:relative}li::before{content:"";position:absolute;left:0;top:.5em;width:9px;height:9px;border-radius:50%;background:#3FE0A5}
+.btn{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:999px;background:#FFB84D;color:#08090D;font-weight:700}
+.ghost{background:none;color:#E8ECF4;box-shadow:inset 0 0 0 1.5px #E8ECF4;margin-left:8px}
+svg{width:100%;height:auto;display:block}
+@media(max-width:800px){.demo{grid-template-columns:1fr}}
+</style></head><body>
+<h1>Ink, pearl, gold, mint</h1>
+<p>A near-black cool ground, neutral greys for all structure, and two lights with fixed meaning. Gold is whatever is flowing, in focus or being worked on. Mint is whatever has been verified or visited.</p>
+
+<h2>Ground and surfaces</h2>
+<div class="row">
+  <div class="sw d" style="background:#08090D"><b>Ink</b><span>#08090D</span><i>Page, 3D space, fog</i></div>
+  <div class="sw d" style="background:#11131A"><b>Coal</b><span>#11131A</span><i>Panels, film cards</i></div>
+  <div class="sw d" style="background:#1A1D27"><b>Slate</b><span>#1A1D27</span><i>Raised parts, dark bodies</i></div>
+  <div class="sw d" style="background:#2A2F3D"><b>Seam</b><span>#2A2F3D</span><i>Hairlines, grid</i></div>
+</div>
+
+<h2>Structure</h2>
+<div class="row">
+  <div class="sw d" style="background:#3A4152"><b>Graphite</b><span>#3A4152</span><i>Mid-tone faces</i></div>
+  <div class="sw l" style="background:#707A8E"><b>Fog</b><span>#707A8E</span><i>Captions</i></div>
+  <div class="sw l" style="background:#8A93A6"><b>Steel</b><span>#8A93A6</span><i>Secondary lines and text</i></div>
+  <div class="sw l" style="background:#E8ECF4"><b>Pearl</b><span>#E8ECF4</span><i>Text, main lines, lit faces</i></div>
+</div>
+
+<h2>The two lights</h2>
+<div class="row lights">
+  <div class="sw l" style="background:linear-gradient(160deg,#FFE2A8,#FFB84D 45%,#B8791F)"><b>Gold</b><span>#FFB84D</span><i>Flowing, in focus, being worked on, call to action</i></div>
+  <div class="sw l" style="background:#3FE0A5"><b>Mint</b><span>#3FE0A5</span><i>Verified, finished, visited</i></div>
+</div>
+
+<h2>Together</h2>
+<div class="demo">
+  <div class="card">
+    <p style="color:#8A93A6;font-weight:600;font-size:14.5px;margin:0 0 10px">AI that watches, listens and answers</p>
+    <h3>A phone bot that speaks only when two models agree</h3>
+    <p>It never composes facts. It speaks an approved knowledge-base row or stays quiet.</p>
+    <ul><li>1,941 knowledge rows, each carrying its source quote</li><li>Two judges from different model families must pick the same row</li></ul>
+    <span class="btn">Email me</span><span class="btn ghost">GitHub</span>
+  </div>
+  <div class="card">
+    <svg viewBox="0 0 420 260" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 210h340" stroke="#2A2F3D" stroke-width="1.5"/>
+      <path d="M150 196l60-30 60 30-60 30z" fill="#1A1D27" stroke="#8A93A6" stroke-width="1.5"/>
+      <path d="M150 196v14l60 30 60-30v-14" fill="#11131A" stroke="#2A2F3D" stroke-width="1.5"/>
+      <rect x="182" y="92" width="56" height="70" rx="6" fill="#3A4152" stroke="#E8ECF4" stroke-width="1.5"/>
+      <path d="M192 108h36M192 120h36M192 132h22" stroke="#8A93A6" stroke-width="2"/>
+      <path d="M192 146h36" stroke="#FFB84D" stroke-width="2.5"/>
+      <path d="M30 150c50-40 90 30 150-4" stroke="#FFB84D" stroke-width="2" stroke-dasharray="1 9"/>
+      <path d="M30 162c50-40 90 30 150-4" stroke="#FFB84D" stroke-width="2" stroke-dasharray="1 9" opacity=".6"/>
+      <path d="M30 174c50-40 90 30 150-4" stroke="#FFB84D" stroke-width="2" stroke-dasharray="1 9" opacity=".35"/>
+      <path d="M240 128c50-50 90-10 140-40" stroke="#8A93A6" stroke-width="1.5"/>
+      <circle cx="380" cy="88" r="15" fill="#3FE0A5"/><path d="M373 88l5 5 9-10" stroke="#08090D" stroke-width="2.5"/>
+      <circle cx="30" cy="150" r="6" fill="#FFE2A8"/>
+    </svg>
+    <p style="font-size:13.5px;color:#707A8E">Neutral object, gold stream arriving, gold row being checked, mint tick once verified.</p>
+  </div>
+</div>
+</body></html>
