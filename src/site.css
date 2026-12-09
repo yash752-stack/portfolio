@@ -50,6 +50,7 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 @keyframes cue{0%{transform:translateY(-12px)}70%,100%{transform:translateY(38px)}}
 .k-touch{display:none}
 @media (hover:none) and (pointer:coarse){.k-key{display:none}.k-touch{display:inline}.here kbd,.idx-x kbd{display:none}}
+@media (max-width:700px){.k-key{display:none}.k-touch{display:inline}.here kbd,.idx-x kbd{display:none}}
 
 /* labels riding on the stations: site.js sets each one's opacity (home, map, and near the camera while travelling) */
 #wlabels{position:fixed;inset:0;z-index:3;pointer-events:none}

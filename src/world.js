@@ -47,7 +47,7 @@
       const es = new THREE.Scene(), pg = new THREE.PlaneGeometry(1, 1);
       const panel = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
         m.scale.set(w, h, 1); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
-      panel(PALE, 2.6, 9, 6, 1.5, 7, 3.5);       /* key: large, soft, above and in front */
+      panel(PALE, 1.9, 9, 6, 1.5, 7, 3.5);       /* key: large, soft, above and in front */
       panel(PALE, .9, 14, 2.2, 0, 9, -2);         /* top light bar, gives long highlights on top faces */
       panel(LIVE, .45, 9, .4, -7, 1.6, -3);     /* ice strip low on the left-back: a hologram rim on edges */
       panel(VIO, .35, 8, 6, 7, 2.5, -4);          /* cool dim fill */
@@ -59,8 +59,9 @@
       es.traverse(o => { if (o.material) o.material.dispose(); }); pg.dispose();
     })();
     /* light: neutral key, a subtle warm rim and a cool fill that keep their angle to the camera */
-    scene.add(new THREE.HemisphereLight(PALE, NIGHT, .55), new THREE.AmbientLight(0xffffff, .12));
-    const key = new THREE.DirectionalLight(0xF4F6FA, 2.4), rim = new THREE.DirectionalLight(0xDCE6F4, 1.3), fill = new THREE.DirectionalLight(VIO, .5);
+    /* film key: one hard white key from the side, deep shadows, a cool rim from behind, almost no fill */
+    scene.add(new THREE.HemisphereLight(PALE, NIGHT, .22), new THREE.AmbientLight(0xffffff, .04));
+    const key = new THREE.DirectionalLight(0xFFF8EE, 3.1), rim = new THREE.DirectionalLight(0xDCE6F4, 1.25), fill = new THREE.DirectionalLight(VIO, .22);
     scene.add(key, rim, fill);
 
     /* soft glow dot, drawn once */
@@ -172,7 +173,8 @@
         vN = normalize((vec4(normalMatrix * normal, 0.) * viewMatrix).xyz); gl_Position = projectionMatrix * viewMatrix * w; }`;
     /* one surface shader, fourteen surfaces: uKind picks the recipe, uC0..uC2 are the planet's dark / mid / light neutrals */
     const FS_PLANET = `
-      uniform float uTime, uKind, uBump, uFogN, uFogF;
+      uniform float uTime, uKind, uBump, uFogN, uFogF, uFade, uRI, uRO;
+      uniform vec3 uRN, uRC;
       uniform vec3 uC0, uC1, uC2, uRim, uKey, uSun, uSeed, uSpot, uFogC, uLava, uLavaHi, uCity;
       varying vec3 vP, vN, vW;
       ${NOISE}
@@ -187,7 +189,7 @@
       #define IS(n) (abs(uKind - n) < .5)
       void main(){
         vec3 p = normalize(vP), q = p + uSeed; float t = uTime, fw = length(fwidth(p)), af = smoothstep(.014, .004, fw), ab = smoothstep(.03, .008, fw);   /* af: fades detail finer than a pixel or two */
-        vec3 Ng = normalize(vN), N = Ng, V = normalize(cameraPosition - vW), S = normalize(uSun - vW), L = normalize(uKey + S * .55);
+        vec3 Ng = normalize(vN), N = Ng, V = normalize(cameraPosition - vW), S = normalize(uSun - vW), L = normalize(uKey + S * .12);
         float dg = dot(Ng, L), h = 0., spec = 0., shin = 30., bk = uBump; vec3 alb = uC1, emi = vec3(0.), emiN = vec3(0.);
         if (IS(0.)) {            /* banded gas giant */
           vec3 r = rotY(p, t * .02 * sin(p.y * 6.)); float w = fbm(r * vec3(2., 5.5, 2.) + uSeed), lat = r.y + (w - .5) * .22;
@@ -253,7 +255,7 @@
           vec3 v2 = vor(wq * 2.6 + 3.); float s2 = (1. - smoothstep(0., .035, v2.y - v2.x)) * smoothstep(.45, .6, fbm3(q * 2. + 1.));
           float n = fbm(q * 5.), pulse = .7 + .3 * sin(t * 1.1 + v.z * 6.283);
           alb = mix(uC0, uC2, n * .8) * (1. - seam * .7);
-          emi = (uLava * (seam * .5 + s2 * .45) + uLavaHi * core * .9) * pulse * .9 + uLava * (1. - smoothstep(0., .2, e)) * .03;
+          emi = (uLava * (seam * .8 + s2 * .6) + uLavaHi * core * 1.4) * pulse + uLava * (1. - smoothstep(0., .25, e)) * .08;
           h = n * .45 - (1. - smoothstep(0., .2, e)) * .5; spec = .25;
         } else if (IS(10.)) {    /* plated world: a mosaic of plates in different tones */
           vec3 v = vor(q * 3.4); float n = fbm(q * 4.), line = 1. - smoothstep(0., .05, v.y - v.x);
@@ -266,16 +268,21 @@
           vec3 r = rotY(p, t * .02), wq = r * 1.8; wq += vec3(fbm3(wq + 2.), fbm3(wq + 5.), fbm3(wq + 8.));
           float c = fbm(wq + uSeed), land = smoothstep(.5, .56, fbm(q * 1.6));
           alb = mix(mix(uC1, uC0, land * .6), uC2, smoothstep(.45, .7, c));
-          vec3 v = vor(q * 22.); emiN = uCity * land * step(.75, v.z) * (1. - smoothstep(.05, .12, v.x)) * 1.2;
+          vec3 v = vor(q * 22.); emiN = uCity * land * step(.62, v.z) * (1. - smoothstep(.05, .14, v.x)) * 2.4 + uCity * land * smoothstep(.55, .8, fbm3(q * 9.)) * .05;
           h = c * .2; spec = (1. - land) * .5; shin = 60.;
         }
         if (bk > 0.) N = bumpN(N, h * bk * ab);
-        float dif = max(dot(N, L), 0.) * smoothstep(-.03, .12, dg), nv = max(dot(Ng, V), 0.);
+        float dif = max(dot(N, L), 0.) * smoothstep(-.02, .08, dg), nv = max(dot(Ng, V), 0.);
+        if (uRO > 0.) {   /* the ring's own shadow across the gas giant: march the light ray to the ring plane, same band density as the ring */
+          float dn = dot(L, uRN); if (abs(dn) > .015) { float tt = dot(uRC - vW, uRN) / dn;
+            if (tt > 0.) { float rx = (length(vW + L * tt - uRC) - uRI) / (uRO - uRI);
+              if (rx > 0. && rx < 1.) { float n = vn(vec3(rx * 60., 0., 0.)) * .5 + vn(vec3(rx * 170., 3., 0.)) * .3 + vn(vec3(rx * 9., 9., 0.)) * .2;
+                dif *= 1. - .88 * smoothstep(0., .06, rx) * smoothstep(1., .9, rx) * (.2 + .8 * n) * (1. - .9 * exp(-pow((rx - .62) / .022, 2.))); } } } }
         vec3 H = normalize(L + V); float sp = spec * pow(max(dot(N, H), 0.), shin) * smoothstep(0., .2, dg);
-        vec3 col = alb * (vec3(1., .99, .97) * 1.35 * dif + .008 + .025 * nv) + sp * vec3(1., .97, .92) + emi + emiN * (1. - smoothstep(-.15, .2, dg));
+        vec3 col = alb * (vec3(1., .98, .95) * 1.22 * dif + .008 + .025 * nv) + sp * vec3(1., .97, .92) + emi + emiN * (1. - smoothstep(-.15, .2, dg));
         col += uRim * pow(1. - nv, 2.5) * smoothstep(-.2, .45, dg) * 1.3;
         col += vec3(.97, .98, 1.) * pow(1. - nv, 5.) * max(dot(Ng, S), 0.) * .18;
-        col = mix(vec3(dot(col, vec3(.299, .587, .114))), col, .82);   /* muted, like a film still */
+        col = mix(vec3(dot(col, vec3(.299, .587, .114))), col, .74) * uFade;   /* muted, like a matte painting on film */
         gl_FragColor = vec4(mix(col, uFogC, smoothstep(uFogN, uFogF, length(vW - cameraPosition))), 1.);
         ${OUT}
       }`;
@@ -286,7 +293,7 @@
     const KIND = { gas: 0, storm: 1, ocean: 2, ice: 3, twin: 4, crater: 5, desert: 6, crystal: 7, machine: 8, molten: 9, plates: 10, haze: 11, home: 12 };
     const planetMat = (kind, c, bump, seed, spot) => new THREE.ShaderMaterial({ vertexShader: VS_W, fragmentShader: FS_PLANET, extensions: { derivatives: true },
       uniforms: Object.assign({}, SU, { uKind: { value: KIND[kind] }, uBump: { value: bump }, uC0: { value: new THREE.Color(c[0]) }, uC1: { value: new THREE.Color(c[1]) }, uC2: { value: new THREE.Color(c[2]) },
-        uRim: { value: new THREE.Color(0) }, uSeed: { value: new THREE.Vector3(seed * 3.1, seed * 1.7, seed * 2.3) }, uSpot: { value: spot || new THREE.Vector3(1, 0, 0) } }) });
+        uRim: { value: new THREE.Color(0) }, uFade: { value: 1 }, uRI: { value: 0 }, uRO: { value: 0 }, uRN: { value: new THREE.Vector3(0, 1, 0) }, uRC: { value: new THREE.Vector3() }, uSeed: { value: new THREE.Vector3(seed * 3.1, seed * 1.7, seed * 2.3) }, uSpot: { value: spot || new THREE.Vector3(1, 0, 0) } }) });
 
 
     /* the worlds: kind, radius, axial lean (tilt about z, tx about x), spin (rad/s), dark / mid / light surface colours, bump, air colour (0 = airless), extras.
@@ -295,19 +302,20 @@
       classroom: { k: 'storm', r: 2.0, tilt: .3, tx: .14, spin: .006, c: [0x3A2A1E, 0x94775A, 0xE2D4BC], b: .05, air: 0xB8A68A, moons: [[3.4, .42, .5, .24, .14]] },
       callai: { k: 'ocean', r: 1.5, tilt: -.42, tx: .2, spin: .03, c: [0x050F1B, 0x103252, 0xEEF2F6], b: .06, air: 0x6FA2DA },
       voicekb: { k: 'twin', r: 1.3, tilt: .22, tx: -.3, spin: .05, c: [0x8A7556, 0xB9A27E, 0xE6DAC2], b: .08, air: 0xC9B89A, twin: [0x3A3734, 0x7E7770, 0xCFC8BE] },
-      eyeside: { k: 'ice', r: 1.7, tilt: .62, tx: 0, spin: .025, c: [0x6E7F92, 0xBCCAD8, 0xF4F7FA], b: .12, air: 0xBCD6F0 },
-      finrag: { k: 'gas', r: 2.3, tilt: -.3, tx: .22, spin: .05, c: [0x5A4430, 0xAE916C, 0xE8DAC0], b: .03, air: 0xC8B494, ring: true },
+      eyeside: { k: 'ice', r: 1.7, tilt: .62, tx: 0, spin: .025, c: [0x8A97A6, 0xD2DAE2, 0xF6F8FA], b: .12, air: 0xC8DCF0 },
+      finrag: { k: 'gas', r: 2.3, tilt: -.3, tx: .22, spin: .05, c: [0x5A4430, 0xAE916C, 0xE8DAC0], b: .03, air: 0xC8B494, ring: true, hr: 4.3 },
       focusguard: { k: 'machine', r: 1.55, tilt: .12, tx: -.42, spin: .04, c: [0x161922, 0x3A4152, 0xC9D0DE], b: .1, air: 0, band: true },
-      vektor: { k: 'desert', r: 1.9, tilt: -.22, tx: .3, spin: .02, c: [0x3A1C12, 0x96502F, 0xCF9C72], b: .1, air: 0xC98F6A, moons: [[3.2, -.3, 2.2, .2, -.12]] },
-      jobhunter: { k: 'twin', r: 1.3, tilt: .45, tx: .1, spin: .03, c: [0x0A1C2C, 0x3C4826, 0x8A7A52], b: .1, air: 0x86B2E6, belt: true },
+      vektor: { k: 'desert', r: 1.9, tilt: -.22, tx: .3, spin: .02, c: [0x4A3322, 0xB08A60, 0xE2CDA6], b: .1, air: 0xD8BC92, suns: true },
+      jobhunter: { k: 'twin', r: 1.3, tilt: .45, tx: .1, spin: .03, c: [0x0B1A20, 0x1E3520, 0x55623A], b: .1, air: 0x9CC2E0, giant: true },
       renewal: { k: 'haze', r: 1.2, tilt: -.5, tx: .2, spin: .03, c: [0x4A4238, 0x8C8170, 0xCFC5B0], b: .02, air: 0xC7BBA2, stretch: 1.18, halo: 1.3,
         moons: [[1.95, .2, .35, .27, .5], [2.2, .32, 1.6, .2, -.36], [2.42, .12, 2.7, .15, .27], [2.55, .3, 4.4, .19, .2]] },
-      camview: { k: 'crater', r: 1.8, tilt: .2, tx: .35, spin: .015, c: [0x2C2C2B, 0x6C6A66, 0xBDBAB4], b: .16, air: 0, debris: true },
+      camview: { k: 'crater', r: 1.8, tilt: .2, tx: .35, spin: .015, c: [0x2C2C2B, 0x6C6A66, 0xBDBAB4], b: .16, air: 0, debris: true, hr: 4.2 },
       cardcheck: { k: 'crystal', r: 1.45, tilt: -.3, tx: -.15, spin: .03, c: [0x161B22, 0x46515E, 0xDCE4EC], b: 0, air: 0x9FB4C8, shards: true },
-      decks: { k: 'molten', r: 1.75, tilt: .4, tx: -.22, spin: .02, c: [0x090807, 0x1C1816, 0x4A403A], b: .1, air: 0x5A3A2A, debris: true },
+      decks: { k: 'molten', r: 1.75, tilt: .4, tx: -.22, spin: .02, c: [0x090807, 0x1C1816, 0x4A403A], b: .1, air: 0x9A4420, debris: true, hr: 4.2 },
       hire: { k: 'home', r: 2.0, tilt: -.25, tx: .12, spin: .03, c: [0x4A5430, 0x15385A, 0xF0F2F4], b: .04, air: 0x7FB0E8, beacon: true, halo: 1.22, moons: [[3.5, .25, 4.1, .22, .1]] }
     };
-    const TOPY = -.2, SUN_Y = -3.4, SUN_R = 2.8, GEO_SEG = mobile ? [48, 32] : [72, 48], BOOST = 1.55, D2R = PI / 180, UP = new THREE.Vector3(0, 1, 0);
+    let BOOST = 1.55;   /* overview scale of every world; larger on a tall phone canvas */
+    const TOPY = -.2, SUN_Y = -3.4, SUN_R = 2.8, GEO_SEG = mobile ? [48, 32] : [72, 48], D2R = PI / 180, UP = new THREE.Vector3(0, 1, 0);
     const sphereGeo = new THREE.SphereGeometry(1, GEO_SEG[0], GEO_SEG[1]), crystalGeo = new THREE.IcosahedronGeometry(1, 3);
     const steelLine = k => new THREE.LineBasicMaterial({ color: new THREE.Color(VIO).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const ellipse = (n, f) => { const p = []; for (let i = 0; i < n; i++) { const a = f(i / n * PI * 2), b = f((i + 1) / n * PI * 2); p.push(a[0], a[1], a[2], b[0], b[1], b[2]); }
@@ -343,7 +351,7 @@
        Varied gaps (20 to 28), varied heights; no two worlds share a close-up. ---------- */
     const ROUTE = [[-46, 2, 26], [-30, -7, 34], [-14, 6, 22], [-30, 12, 4], [-44, 0, -14], [-24, -9, -26], [-4, 4, -12], [8, -6, 8], [22, 8, 26], [40, 13, 14], [30, 0, -6], [14, -10, -26], [34, 4, -34], [50, 10, -18]];
     /* per stop: camera elevation (degrees; negative = from below) and roll */
-    const EL = [17, 24, -7, 12, 27, -5, 18, 9, -9, 22, 13, -6, 25, 15], ROLL = [0, 2.5, -3, 2, -2.5, 3.5, -2, 3, -3.5, 2, -3, 2.5, -2, 0];
+    const EL = [17, 9, 6, 11, 7, 6, 10, 5, 8, 12, 7, 9, 7, 8], ROLL = [0, 2.5, -3, 2, -2.5, 3.5, -2, 3, -3.5, 2, -3, 2.5, -2, 0];
     stations.forEach((s, i) => { const q = ROUTE[i] || [-46 + i * 7, (i % 3) * 6 - 6, -40 - i * 4]; s.pos.set(q[0], q[1], q[2]); s.grp.position.copy(s.pos);
       const W0 = WORLD[s.id] || WORLD.hire; s.rad = s === core ? 6.5 : W0.r * (W0.ring ? 2.15 : W0.moons || W0.twin ? 2.4 : 1.2) + 1.2; });
     /* each stop's approach direction: search the compass for the side where no other world crowds the frame, preferring a view across the route,
@@ -374,6 +382,8 @@
     stations.forEach((s, si) => {
       if (s === core) return;
       const W0 = WORLD[s.id] || WORLD.hire, w = { s, d: W0, r: W0.r, pg: new THREE.Group(), body: new THREE.Group(), tilt: new THREE.Group(), spinG: new THREE.Group(), mats: [], moons: [], pulses: [], air: new THREE.Color(W0.air || 0) };
+      /* hero scale: near its own stop the planet grows (from its top, so the deck stays put) until it fills the lower frame like a matte painting */
+      w.HK = clamp((W0.hr || 5) / W0.r, 1, 3); w.hk = 1; w.heroK = 0; w.si = si;
       s.grp.add(w.pg); w.pg.add(w.body); w.body.add(w.tilt); w.tilt.add(w.spinG); w.pg.position.y = TOPY; w.body.position.y = -w.r;
       w.tilt.rotation.set(W0.tx || 0, s.a, W0.tilt);
       let spot = null;
@@ -399,7 +409,7 @@
           dum.position.set(cos(a) * rr, (Math.random() - .5) * (deb ? .9 : .12), sin(a) * rr); dum.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
           dum.scale.set(sc * (.7 + Math.random() * .6), sc * (.6 + Math.random() * .5), sc); dum.updateMatrix(); belt.setMatrixAt(i, dum.matrix);
           belt.setColorAt(i, c3.set([0x4A4642, 0x6E6A64, 0x8A847C, 0x34312E][i % 4])); }
-        const bg = new THREE.Group(); bg.rotation.set(deb ? -.38 : .16, 0, deb ? .2 : 0); bg.add(belt); w.tilt.add(bg); w.belt = belt; w.beltSp = deb ? .02 : .045;
+        const bg = new THREE.Group(); bg.rotation.set(deb ? -.38 : .16, 0, deb ? .2 : 0); bg.add(belt); w.tilt.add(bg); w.belt = belt; w.bg = deb ? bg : null; w.beltSp = deb ? .02 : .045;
         if (!deb) bg.add(new THREE.LineSegments(ellipse(160, a => [cos(a) * w.r * 1.68, 0, sin(a) * w.r * 1.68]), steelLine(.12)));
       }
       if (W0.shards) {   /* crystal spires on the lower slopes */
@@ -472,6 +482,12 @@
     corona.renderOrder = 1; scene.add(corona);
     const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(STAR_MID).multiplyScalar(.05), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     sunGlow.renderOrder = 1; scene.add(sunGlow);
+    /* anamorphic flare: a thin horizontal streak through the star */
+    const fcv = document.createElement('canvas'); fcv.width = 256; fcv.height = 16; { const c2 = fcv.getContext('2d'), gx = c2.createLinearGradient(0, 0, 256, 0);
+      [[0, 0], [.3, .12], [.47, .7], [.5, 1], [.53, .7], [.7, .12], [1, 0]].forEach(([p, a]) => gx.addColorStop(p, `rgba(255,255,255,${a})`));
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, 256, 16); c2.fillStyle = gx; for (let y = 0; y < 16; y++) { c2.globalAlpha = Math.exp(-Math.pow((y - 7.5) / 2.2, 2)); c2.fillRect(0, y, 256, 1); } }
+    const sunFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(fcv), color: new THREE.Color(0xC9E8FF).multiplyScalar(.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    sunFlare.renderOrder = 1; scene.add(sunFlare);
     const sunLight = new THREE.PointLight(0xF4F7FF, 26, 12, 2); scene.add(sunLight);
 
     /* ---------- outposts: deck, pylon, glowing rim band, deck outlines and three lights. Each piece is one draw call for all stations ---------- */
@@ -538,16 +554,16 @@
           gl_FragColor = vec4(col * I * .045, 1.); ${OUT} }` }));
     sky.renderOrder = -2; sky.frustumCulled = false; scene.add(sky);
     /* stars: mostly white, a few blue-white and a few pale warm, varied brightness; a third crowded into the band; a few twinkle */
-    const NSTAR = mobile ? 2600 : 5200, stPos = new Float32Array(NSTAR * 3), stCol = new Float32Array(NSTAR * 3), stSz = new Float32Array(NSTAR), stPh = new Float32Array(NSTAR);
+    const NSTAR = mobile ? 3200 : 7000, stPos = new Float32Array(NSTAR * 3), stCol = new Float32Array(NSTAR * 3), stSz = new Float32Array(NSTAR), stPh = new Float32Array(NSTAR);
     { const b1 = bandDir, b2 = new THREE.Vector3().crossVectors(bandN, bandDir), d = new THREE.Vector3(), c3 = new THREE.Color(), gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
       for (let i = 0; i < NSTAR; i++) {
         if (Math.random() < .36) { const th = Math.random() * PI * 2, ph = gauss() * .16; d.copy(b1).multiplyScalar(cos(th) * cos(ph)).addScaledVector(b2, sin(th) * cos(ph)).addScaledVector(bandN, sin(ph)); }
         else { const z = Math.random() * 2 - 1, th = Math.random() * PI * 2, rr = Math.sqrt(1 - z * z); d.set(cos(th) * rr, z, sin(th) * rr); }
         const rad = 300 + Math.random() * 200;
         stPos.set([d.x * rad, d.y * rad, d.z * rad], i * 3);
-        const tr = Math.random(), br = .12 + Math.pow(Math.random(), 3) * .95;
+        const tr = Math.random(), br = .07 + Math.pow(Math.random(), 2.6) * 1.15;
         c3.set(tr < .12 ? 0xCADBFF : tr < .2 ? 0xFFE8CF : tr < .23 ? 0xFFD9B0 : 0xF4F6FA).multiplyScalar(br); stCol.set([c3.r, c3.g, c3.b], i * 3);
-        stSz[i] = 1.4 + Math.pow(Math.random(), 7) * 3.4; stPh[i] = Math.random();
+        stSz[i] = 1.15 + Math.pow(Math.random(), 6) * 2.4; stPh[i] = Math.random();
       } }
     const stGeo = new THREE.BufferGeometry(); stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3)); stGeo.setAttribute('aC', new THREE.BufferAttribute(stCol, 3));
     stGeo.setAttribute('aS', new THREE.BufferAttribute(stSz, 1)); stGeo.setAttribute('aPh', new THREE.BufferAttribute(stPh, 1));
@@ -556,7 +572,7 @@
       vertexShader: `attribute vec3 aC; attribute float aS, aPh; uniform float uT, uPR, uDim; varying vec3 vC;
         void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
           float tw = aPh > .82 ? .62 + .38 * sin(uT * (1.3 + aPh * 2.) + aPh * 40.) : 1.; vC = aC * tw * uDim; gl_PointSize = aS * uPR; }`,
-      fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = 1. - smoothstep(0., 1., d); gl_FragColor = vec4(vC * a * a * 1.4, 1.); ${OUT} }` }));
+      fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .3, d); gl_FragColor = vec4(vC * a * 1.7, 1.); ${OUT} }` }));   /* pin-sharp */
     starsPts.frustumCulled = false; starsPts.renderOrder = -1; scene.add(starsPts);
     /* drifting dust through the whole field (static: no per-frame work), grey and faintly warm; it gives parallax as the camera travels */
     { const NK = mobile ? 260 : 520, kPos = new Float32Array(NK * 3), kCol = new Float32Array(NK * 3), kGeo = new THREE.BufferGeometry(), c3 = new THREE.Color();
@@ -583,6 +599,179 @@
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
       fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.); ${OUT} }` }));
     streaks.frustumCulled = false; streaks.renderOrder = 3; streaks.visible = false; scene.add(streaks);
+    /* ---------- cinema: glint stars, the jump tunnel, used-future hardware, an asteroid field, two suns, a giant and the home backdrop ---------- */
+    /* a few bright stars carry a soft four-point glint, the horizontal arm longer (an anamorphic lens) */
+    const NGL = mobile ? 16 : 34, glPos = new Float32Array(NGL * 3), glC = new Float32Array(NGL * 3), glS = new Float32Array(NGL);
+    { const d = new THREE.Vector3(); for (let i = 0; i < NGL; i++) { const z = Math.random() * 2 - 1, th = Math.random() * PI * 2, rr = Math.sqrt(1 - z * z); d.set(cos(th) * rr, z, sin(th) * rr).multiplyScalar(420);
+      glPos.set([d.x, d.y, d.z], i * 3); const b = .45 + Math.random() * .55, w = i % 5 === 0 ? [.82, .9, 1] : [1, .98, .95]; glC.set([w[0] * b, w[1] * b, w[2] * b], i * 3); glS[i] = 14 + Math.pow(Math.random(), 2) * 22; } }
+    const glGeo = new THREE.BufferGeometry(); glGeo.setAttribute('position', new THREE.BufferAttribute(glPos, 3)); glGeo.setAttribute('aC', new THREE.BufferAttribute(glC, 3)); glGeo.setAttribute('aS', new THREE.BufferAttribute(glS, 1));
+    const glints = new THREE.Points(glGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: starU,
+      vertexShader: `attribute vec3 aC; attribute float aS; uniform float uPR, uDim; varying vec3 vC; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vC = aC * uDim; gl_PointSize = aS * uPR; }`,
+      fragmentShader: `varying vec3 vC; void main(){ vec2 q = (gl_PointCoord - .5) * 2.; float r2 = dot(q, q);
+        float core = exp(-r2 * 70.) * 2.2 + exp(-r2 * 12.) * .18;
+        float sx = exp(-abs(q.y) * 80.) * pow(max(1. - abs(q.x), 0.), 2.2), sy = exp(-abs(q.x) * 80.) * pow(max(1. - abs(q.y), 0.), 2.6) * .5;
+        gl_FragColor = vec4(vC * (core + (sx + sy) * .75), 1.); ${OUT} }` }));
+    glints.frustumCulled = false; glints.renderOrder = -1; scene.add(glints);
+
+    /* the jump tunnel: an open tube round the camera, streaked white-blue, lit only for a moment at the peak of each jump */
+    const tunU = { uK: { value: 0 }, uT: { value: 0 } };
+    const tunGeo = new THREE.CylinderGeometry(3.2, 3.2, 110, mobile ? 32 : 48, 1, true); tunGeo.rotateX(-PI / 2); tunGeo.translate(0, 0, -58);
+    const tunnel = new THREE.Mesh(tunGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, uniforms: tunU,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float uK, uT; varying vec2 vUv; ${NOISE}
+        void main(){ float s = pow(vn(vec3(vUv.x * 140., vUv.y * 3. - uT * 7., 0.)), 5.) * 1.6 + pow(vn(vec3(vUv.x * 40. + 9., vUv.y * 1.5 - uT * 4., 2.)), 3.) * .35;
+          float along = smoothstep(0., .25, vUv.y) * smoothstep(1., .55, vUv.y);
+          gl_FragColor = vec4(mix(vec3(.62, .82, 1.), vec3(.95, .97, 1.), s * .5) * s * along * uK * .36, 1.); ${OUT} }` }));
+    tunnel.frustumCulled = false; tunnel.renderOrder = 3; tunnel.visible = false; scene.add(tunnel);
+
+    /* where a prop sits: behind station si as seen from its own stop camera (so it shows in the approach and the stop), on the side that keeps clear of other worlds */
+    const behind = (si, dists, rt, up) => { const s = stations[si], bh = new THREE.Vector3(sin(s.a), 0, cos(s.a)), rg = new THREE.Vector3(cos(s.a), 0, -sin(s.a));
+      let best = null, bs = -1e9;
+      [1, -1].forEach(sg => dists.forEach(dd => { const c = s.pos.clone().addScaledVector(bh, -dd).addScaledVector(rg, rt * sg); c.y += up;
+        let m = 1e9; stations.forEach(o => { if (o !== s) m = Math.min(m, c.distanceTo(o.pos) - o.rad * 1.8); });
+        if (m > bs + .5) { bs = m; best = { c, bh, rg: rg.clone().multiplyScalar(sg) }; } }));
+      return best; };
+    const OBS = [];
+
+    /* used-future hardware: off-white and grey hulls, panel lines and tone shifts per panel, small dark detail, a few running lights. All boxes, one instanced draw */
+    const panelize = (m, k) => { m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl, vNl;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 scI = vec3(1.);
+        #ifdef USE_INSTANCING
+          scI = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        #endif
+        vPl = position * scI; vNl = abs(normal);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPl, vNl;').replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 g = vPl * ${k.toFixed(2)}, f = abs(fract(g) - .5), id = floor(g); float ln = 0.;
+          if (vNl.x < .5) ln = max(ln, smoothstep(.43, .49, f.x)); if (vNl.y < .5) ln = max(ln, smoothstep(.43, .49, f.y)); if (vNl.z < .5) ln = max(ln, smoothstep(.43, .49, f.z));
+          float hh = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          diffuseColor.rgb *= (.8 + .2 * hh) * (1. - .5 * ln) * (hh > .93 ? .55 : 1.); }`); }; };
+    const rigs = [], ONE = new THREE.Vector3(1, 1, 1), ltDefs = [];
+    const rig = (O, Q) => { const r = { O, Q, parts: [], lts: [], spin: 0, move: null, start: 0 }; rigs.push(r); return r; };
+    const part = (r, x, y, z, sx, sy, sz, c, ry) => r.parts.push([x, y, z, sx, sy, sz, c, ry || 0]);
+    const lamp = (r, x, y, z, c, k, size, blink) => { r.lts.push([x, y, z, ltDefs.length]); ltDefs.push([c, k, blink ? -size : size]); };
+    const HULL = 0xD9D6CE, HULL2 = 0xB4B3AF, GREY = 0x8C9098, DARKD = 0x2A2D33, SOOT = 0x16181C;
+    const basisQ = (X, Y) => { const x = X.clone().normalize(), z = new THREE.Vector3().crossVectors(x, Y).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    /* 1. the long truss dock, behind stop 3 */
+    if (stations[2]) { const b = behind(2, [30, 38], 11, 3.5), X = b.rg.clone().multiplyScalar(.85).addScaledVector(b.bh, .5), r = rig(b.c, basisQ(X, UP)), L = 20;
+      [[.6, .6], [.6, -.6], [-.6, .6], [-.6, -.6]].forEach(q => part(r, 0, q[0], q[1], L, .12, .12, GREY));
+      for (let i = 0; i <= 10; i++) { const x = -L / 2 + i * 2; part(r, x, 0, .6, .1, 1.3, .1, HULL2); part(r, x, 0, -.6, .1, 1.3, .1, HULL2); part(r, x, .6, 0, .1, .1, 1.3, HULL2); part(r, x, -.6, 0, .1, .1, 1.3, HULL2); }
+      [-7.5, -4, -.5, 3, 6.5].forEach((x, i) => { part(r, x, -1.4, 0, 2.7, .95, 1.5, i % 2 ? HULL2 : HULL); part(r, x, -1.4, .76, 2.1, .16, .03, SOOT); part(r, x, -1.4, -.76, 2.1, .16, .03, SOOT); part(r, x + .6, -1.95, .2, .5, .16, .5, DARKD); });
+      part(r, L / 2 + 1.5, 0, 0, 2.8, 2.3, 3.6, HULL); part(r, L / 2 + 1.5, 1.25, 0, 1.7, .3, 2.3, GREY); part(r, L / 2 + 2.92, .35, 0, .04, .22, 2.8, SOOT); part(r, L / 2 + 1.5, -1.3, 0, 1.2, .3, 1.2, DARKD);
+      part(r, -L / 2 - .7, 0, 0, 1.2, 1.6, 1.6, GREY); part(r, -L / 2 - .7, 0, 0, .3, .4, 2.6, DARKD);
+      part(r, -2, 1.05, 0, .12, 1.0, .12, GREY); part(r, -2, 1.6, 0, 7, .05, 2.6, 0x50545C); part(r, 4, 1.6, 0, 4, .05, 2.2, 0x50545C);
+      [-6, 0, 6].forEach((x, i) => { part(r, x, 0, 1.9, .26, .26, 2.6, GREY); part(r, x, 0, 3.7, 2.4, .62, 1.05, i === 1 ? HULL2 : HULL); part(r, x + 1.05, .32, 3.7, .5, .26, .5, HULL); part(r, x - 1.3, 0, 3.7, .26, .5, .8, SOOT);
+        lamp(r, x - 1.5, 0, 3.7, 0x6FC3FF, 1.6, .5); });
+      for (let i = 0; i < (mobile ? 12 : 24); i++) part(r, rnd(-L / 2, L / 2), (i % 2 ? .67 : -.67), rnd(-.5, .5), rnd(.25, .7), .1, rnd(.15, .35), i % 3 ? DARKD : SOOT);
+      [[-L / 2, .6, .6], [-L / 2, -.6, -.6], [L / 2 + 2.9, 1.2, 1.7], [L / 2 + 2.9, 1.2, -1.7]].forEach((q, i) => lamp(r, q[0], q[1], q[2], i < 2 ? 0xE8ECF4 : 0x6FC3FF, 1.4, .35, i % 2));
+      for (let x = -8; x <= 8; x += 4) lamp(r, x, .7, .66, 0xE8ECF4, .9, .22, true);
+      OBS.push([...b.c.clone().addScaledVector(X.normalize(), -L / 2 - 2).toArray(), ...b.c.clone().addScaledVector(X, L / 2 + 4).toArray(), 3.4]); }
+    /* 2. the ring station, behind the last stop, turning slowly */
+    let ringRig = null;
+    if (stations[NS - 1]) { const b = behind(NS - 1, [32, 40], 12, 6), Y = b.bh.clone().multiplyScalar(.75).add(new THREE.Vector3(0, .55, 0)).addScaledVector(b.rg, .25), r = rig(b.c, basisQ(b.rg.clone().cross(Y).negate(), Y.normalize())), RR = 4.2, NSEG = mobile ? 24 : 32;
+      for (let i = 0; i < NSEG; i++) { const th = i / NSEG * PI * 2, c = cos(th), s2 = -sin(th);
+        part(r, c * RR, 0, s2 * RR, .55, .6, 2 * PI * RR / NSEG + .02, i % 4 === 0 ? GREY : i % 2 ? HULL2 : HULL, th);
+        part(r, c * (RR + .29), 0, s2 * (RR + .29), .04, .16, 2 * PI * RR / NSEG * .7, SOOT, th);
+        if (i % 3 === 0) part(r, c * (RR - .32), .22, s2 * (RR - .32), .14, .2, .5, DARKD, th); }
+      for (let i = 0; i < 4; i++) { const th = i / 4 * PI * 2 + .3; part(r, cos(th) * RR / 2, 0, -sin(th) * RR / 2, RR - .7, .18, .18, GREY, th); }
+      part(r, 0, 0, 0, 1.3, 1.7, 1.3, HULL); part(r, 0, 0, 0, 1.6, .3, 1.6, DARKD); part(r, 0, 1.6, 0, .3, 1.6, .3, GREY); part(r, 0, -1.3, 0, .8, .8, .8, HULL2);
+      for (let i = 0; i < 6; i++) { const th = i / 6 * PI * 2; lamp(r, cos(th) * (RR + .32), .1, -sin(th) * (RR + .32), i % 2 ? 0xE8ECF4 : 0x6FC3FF, 1.2, .3, true); }
+      lamp(r, 0, 2.45, 0, 0x6FC3FF, 1.8, .45, true);
+      r.spin = .06; ringRig = r; OBS.push([...b.c.toArray(), ...b.c.toArray(), 5.4]); }
+    /* 3. a slow convoy of boxy freighters crossing behind stop 7, engines glowing */
+    if (stations[6]) { const b = behind(6, [26, 34], 0, 4), dirC = b.rg.clone(), NF = mobile ? 4 : 6, span = 54;
+      for (let k = 0; k < NF; k++) { const r = rig(new THREE.Vector3(), basisQ(dirC, UP));
+        part(r, 0, 0, 0, 2.6, .7, .95, k % 3 ? HULL : HULL2); part(r, -.15, -.56, 0, 1.9, .42, .85, GREY); part(r, -.2, .45, 0, 1.4, .22, .7, k % 2 ? HULL2 : GREY);
+        part(r, 1.15, .55, 0, .5, .3, .5, HULL); part(r, -1.45, 0, 0, .3, .62, .75, SOOT); part(r, 0, .37, .49, 1.8, .06, .02, DARKD);
+        lamp(r, -1.66, .16, .2, 0xC9E8FF, 2.4, .7); lamp(r, -1.66, -.16, -.2, 0xC9E8FF, 2.4, .7); lamp(r, 1.4, .3, 0, 0xE8ECF4, .9, .2, true);
+        const yy = (k % 2) * .9 - .4, zz = (k % 3 - 1) * .9, ph = k * span / NF;
+        r.move = (t, O) => { const x = ((t * .85 + ph) % span) - span / 2; O.copy(b.c).addScaledVector(dirC, x).addScaledVector(b.bh, zz); O.y += yy; }; }
+      OBS.push([...b.c.clone().addScaledVector(dirC, -span / 2).toArray(), ...b.c.clone().addScaledVector(dirC, span / 2).toArray(), 2.2]); }
+    const NHW = rigs.reduce((n, r) => (r.start = n) + r.parts.length, 0);
+    const hwMat = new THREE.MeshStandardMaterial({ color: 0x8C8C8C, flatShading: true, metalness: .22, roughness: .6, envMapIntensity: .7, fog: false }); panelize(hwMat, 2.4);
+    const hw = inst(new THREE.BoxGeometry(1, 1, 1), hwMat, Math.max(1, NHW));
+    { const c3 = new THREE.Color(); rigs.forEach(r => r.parts.forEach((q, j) => hw.setColorAt(r.start + j, c3.set(q[6])))); if (!NHW) hw.visible = false; }
+    /* running lights and engine glows: one point draw, sized in world units, with a soft horizontal flare */
+    const ltMat = (fade) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPR: starU.uPR, uT: starU.uT, uScale: { value: 500 }, uFade: fade },
+      vertexShader: `attribute vec3 aC; attribute float aS; uniform float uPR, uScale, uT, uFade; varying vec3 vC;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+          float bl = aS < 0. ? .12 + .88 * step(.62, fract(uT * .55 + position.x * .131 + position.z * .071)) : 1.;
+          vC = aC * bl * uFade; gl_PointSize = clamp(abs(aS) * uScale / max(-mv.z, .1), 2., 96.) * uPR; }`,
+      fragmentShader: `varying vec3 vC; void main(){ vec2 q = (gl_PointCoord - .5) * 2.; float r2 = dot(q, q);
+        float I = exp(-r2 * 26.) * 1.5 + exp(-r2 * 6.) * .12 + exp(-abs(q.y) * 30.) * pow(max(1. - abs(q.x), 0.), 1.6) * .5;
+        gl_FragColor = vec4(vC * I, 1.); ${OUT} }` });
+    const NLT = Math.max(1, ltDefs.length), ltPos = new Float32Array(NLT * 3), ltC = new Float32Array(NLT * 3), ltS = new Float32Array(NLT), ltGeo = new THREE.BufferGeometry();
+    { const c3 = new THREE.Color(); ltDefs.forEach((d, i) => { c3.set(d[0]).multiplyScalar(d[1]); ltC.set([c3.r, c3.g, c3.b], i * 3); ltS[i] = d[2]; }); }
+    ltGeo.setAttribute('position', new THREE.BufferAttribute(ltPos, 3)); ltGeo.setAttribute('aC', new THREE.BufferAttribute(ltC, 3)); ltGeo.setAttribute('aS', new THREE.BufferAttribute(ltS, 1));
+    const ltM = ltMat({ value: 1 }), lights = new THREE.Points(ltGeo, ltM); lights.frustumCulled = false; lights.renderOrder = 3; scene.add(lights);
+    const mR = new THREE.Matrix4(), mP = new THREE.Matrix4(), qY = new THREE.Quaternion(), qT = new THREE.Quaternion(), vL = new THREE.Vector3(), vS = new THREE.Vector3();
+    function writeRig(r, t) {
+      if (r.move) r.move(t, r.O);
+      qT.copy(r.Q); if (r.spin) qT.multiply(qY.setFromAxisAngle(UP, t * r.spin));
+      mR.compose(r.O, qT, ONE);
+      for (let j = 0; j < r.parts.length; j++) { const q = r.parts[j]; vL.set(q[0], q[1], q[2]); vS.set(q[3], q[4], q[5]); mP.compose(vL, qY.setFromAxisAngle(UP, q[7]), vS).premultiply(mR); hw.setMatrixAt(r.start + j, mP); }
+      for (let j = 0; j < r.lts.length; j++) { const l = r.lts[j]; vL.set(l[0], l[1], l[2]).applyMatrix4(mR); ltPos[l[3] * 3] = vL.x; ltPos[l[3] * 3 + 1] = vL.y; ltPos[l[3] * 3 + 2] = vL.z; }
+    }
+    rigs.forEach(r => writeRig(r, 0));
+    function updateHW(t) { let ch = false; rigs.forEach(r => { if (r.move || r.spin) { writeRig(r, t); ch = true; } });
+      if (ch) { hw.instanceMatrix.needsUpdate = true; ltGeo.attributes.position.needsUpdate = true; }
+      ltM.uniforms.uScale.value = H / (2 * Math.tan(camera.fov * D2R / 2)); }
+
+    /* two suns, warm white and pale, low in the desert world's sky */
+    const sunsFade = { value: 0 }, sunsM = ltMat(sunsFade), wDes = byId.vektor;
+    const suns = new THREE.Points(new THREE.BufferGeometry(), sunsM); suns.frustumCulled = false; suns.renderOrder = 1;
+    if (wDes) { const b = behind(stations.indexOf(wDes), [95], 0, 0), s0 = wDes.pos, P = [];
+      const pt = (rt, up) => { const c = s0.clone().addScaledVector(b.bh, -95).addScaledVector(b.rg, -rt); c.y += up; P.push(c.x, c.y, c.z); };
+      pt(7, 7.5); pt(11.5, 10.5);
+      suns.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      suns.geometry.setAttribute('aC', new THREE.Float32BufferAttribute([2.6, 2.35, 1.95, 1.7, 1.85, 2.1], 3)); suns.geometry.setAttribute('aS', new THREE.Float32BufferAttribute([6.5, 4.6], 1));
+      scene.add(suns); }
+
+    /* a cloud-banded giant hanging in the sky of the forest moon, and the home backdrop: a huge planet limb under the whole field.
+       Both carry their own (no) fog, so distance does not black them out, and fade with uFade */
+    const bigGeo = new THREE.SphereGeometry(1, mobile ? 96 : 128, mobile ? 48 : 64);
+    const ownFog = m => { m.uniforms.uFogN = { value: 1e6 }; m.uniforms.uFogF = { value: 2e6 }; return m; };
+    let giant = null, wGiant = null;
+    Object.keys(WORLD).forEach(id => { if (!WORLD[id].giant || !byId[id] || !byId[id].w) return; wGiant = byId[id].w;
+      const b = behind(stations.indexOf(byId[id]), [120, 140], 40, 18), gm = ownFog(planetMat('gas', [0x3A2E24, 0x957A58, 0xDCC9A4], .03, 9.1));
+      gm.uniforms.uRim.value.set(0xC8B494).multiplyScalar(.35);
+      giant = new THREE.Mesh(bigGeo, gm); giant.position.copy(b.c); giant.scale.setScalar(30); giant.rotation.set(.35, 0, .28); giant.visible = false; scene.add(giant); });
+    const backM = ownFog(planetMat('gas', [0x1C1F25, 0x59606B, 0xB4BAC3], .03, 7.7)); backM.uniforms.uRim.value.set(0x9FB6D6).multiplyScalar(.5);
+    const backdrop = new THREE.Mesh(bigGeo, backM); backdrop.rotation.set(.18, 0, -.12); backdrop.renderOrder = -1; scene.add(backdrop);
+    /* placed from the home pose: its upper limb runs across the frame at screen height yl (0 top .. 1 bottom), angular radius al, nudged sideways by gm */
+    function placeBackdrop(C, T, yl, al, gmv) { const f = T.clone().sub(C).normalize(), r = new THREE.Vector3().crossVectors(f, UP).normalize(), u = new THREE.Vector3().crossVectors(r, f);
+      const Dc = C.distanceTo(T) * 1.9, be = al + Math.atan((yl * 2 - 1) * tn());
+      const dir = f.clone().multiplyScalar(cos(be) * cos(gmv)).addScaledVector(r, cos(be) * sin(gmv)).addScaledVector(u, -sin(be));
+      backdrop.position.copy(C).addScaledVector(dir, Dc); backdrop.scale.setScalar(Dc * sin(al));
+      /* its own key: from behind and above, so only a crescent along the upper limb is lit and the rest is night */
+      const Lb = f.clone().multiplyScalar(.9).addScaledVector(u, .38).addScaledVector(r, -.42).normalize();
+      backM.uniforms.uKey = { value: Lb }; backM.uniforms.uSun = { value: backdrop.position.clone().addScaledVector(Lb, 1e5) }; }
+
+    /* an asteroid field the camera threads on the approach to stop 11 (built once the camera path exists) */
+    let rocksBuilt = false;
+    function buildRocks() {
+      rocksBuilt = true; const LEG = 10; if (NS < LEG + 1 || CE.length < LEG + 4) return;
+      const smp = [], o3 = [0, 0, 0]; for (let j = 0; j <= 40; j++) { crAt(CE, LEG, j / 40, o3); smp.push(new THREE.Vector3().fromArray(o3)); }
+      const dest = stations[LEG], wd = dest.w, pc = wd ? dest.pos.clone().setY(dest.pos.y + TOPY - wd.r * wd.HK) : dest.pos, pr = wd ? wd.r * wd.HK + 1.5 : 3;
+      const camEnd = new THREE.Vector3().fromArray(CE[LEG + 2]), seg = new THREE.Line3(camEnd, dest.pos), cp = new THREE.Vector3();
+      const NR = mobile ? 110 : 240, geo = new THREE.IcosahedronGeometry(1, 1), pa = geo.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), h = Math.abs(sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5) % 1, k = .78 + .4 * h; pa.setXYZ(i, x * k, y * k * .85, z * k); }
+      geo.computeVertexNormals();
+      const rocks = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, metalness: .06, roughness: .92, envMapIntensity: .5 }), NR), c3 = new THREE.Color(), d = new THREE.Vector3(), q = new THREE.Vector3();
+      let n = 0;
+      for (let tries = 0; n < NR && tries < NR * 30; tries++) {
+        const u = .18 + Math.random() * .7, P = smp[Math.round(u * 40)]; d.set(Math.random() - .5, (Math.random() - .5) * .7, Math.random() - .5).normalize();
+        q.copy(P).addScaledVector(d, 2.6 + Math.pow(Math.random(), 1.4) * 11);
+        let md = 1e9; smp.forEach(s => { md = Math.min(md, s.distanceTo(q)); }); if (md < 2.3) continue;
+        if (q.distanceTo(pc) < pr || seg.closestPointToPoint(q, true, cp).distanceTo(q) < 3.2) continue;
+        if (stations.some(s => s.pos.distanceTo(q) < 5)) continue;
+        const sc = .12 + Math.pow(Math.random(), 3.2) * 1.05 * Math.min(1, md / 4);
+        dum.position.copy(q); dum.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); dum.scale.set(sc * rnd(.8, 1.3), sc * rnd(.6, 1), sc); dum.updateMatrix(); rocks.setMatrixAt(n, dum.matrix);
+        rocks.setColorAt(n, c3.set([0x5A534C, 0x6E675E, 0x4A4642, 0x7C746A][n % 4]).multiplyScalar(rnd(.8, 1.1))); n++; }
+      rocks.count = n; rocks.frustumCulled = false; scene.add(rocks);
+    }
     /* ---------- glow: scene -> HDR target -> bright parts at half and quarter size, blurred -> composite with ACES, sRGB, vignette ---------- */
     const fx = { on: fxq === 'on' || (fxq !== 'off' && !mobile), forced: fxq === 'on', acc: new Float32Array(60), n: 0, sum: 0, last: 0, warm: 0 };
     let rtMain = null, rtA, rtB, rtC, rtD, fsScene, fsCam, quad, mBright, mBlur, mDown, mComp;
@@ -620,8 +809,8 @@
            c = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; return clamp(c, 0., 1.); }
          vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(vec3(.0031308), c)); }
          void main(){ vec3 c = texture2D(tex, vUv).rgb + sA * texture2D(bA, vUv).rgb + sC * texture2D(bC, vUv).rgb;
-           vec2 q = (vUv - .5) * vec2(asp, 1.) / max(asp, 1.); float v = smoothstep(.95, .25, length(q));
-           c = srgb(aces(c)) * mix(.8, 1., v);
+           vec2 q = (vUv - .5) * vec2(asp, 1.) / max(asp, 1.); float v = smoothstep(1.0, .22, length(q));
+           c = srgb(aces(c)) * mix(.6, 1., v * v);   /* a gentle film vignette */
            c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
            gl_FragColor = vec4(c, 1.); }`);
       quad = new THREE.Mesh(tri, mComp); quad.frustumCulled = false; fsScene = new THREE.Scene(); fsScene.add(quad); fsCam = new THREE.Camera();
@@ -668,15 +857,26 @@
         for (let j = 0; j < 3; j++) { const an = s.a + (j - 1) * .085 / s.big, r = 1.466 * b; setI(leds, i * 3 + j, p.x + sin(an) * r, p.y + .245 * G, p.z + cos(an) * r, an, G, G); }
         CIRC.forEach(h => { o = circAt(oPos, o, p.x, p.z, h[0] * b, p.y + h[1] * G); });
         if (s === core) { star.position.set(p.x, p.y + SUN_Y * G, p.z); star.scale.setScalar(G); corona.position.copy(star.position); corona.scale.setScalar(G);
-          sunGlow.position.copy(star.position); sunGlow.scale.set(18 * G, 18 * G, 1); sunLight.position.copy(star.position); SU.uSun.value.copy(star.position); }
+          sunGlow.position.copy(star.position); sunGlow.scale.set(18 * G, 18 * G, 1); sunFlare.position.copy(star.position); sunFlare.scale.set(70 * G, 2.4 * G, 1); sunLight.position.copy(star.position); SU.uSun.value.copy(star.position); }
         const w = s.w; if (!w) return;
-        const sh = w.d.halo || 1.1, st = w.d.stretch || 1, R0 = w.r * G * sh;
-        dum.position.set(p.x, p.y + (TOPY - w.r) * G, p.z); dum.rotation.set(w.d.tx || 0, s.a, w.d.tilt); dum.scale.set(R0, R0 * (st > 1 ? .94 : 1), R0 * st); dum.updateMatrix(); atm.setMatrixAt(w.ai, dum.matrix);
+        atmSet(w, G);
       });
       [deck, pylon, rimBand, leds, atm].forEach(m => { m.instanceMatrix.needsUpdate = true; });
       atmGeo.attributes.aRatio.needsUpdate = true; oGeo.attributes.position.needsUpdate = true;
-      if (WORLD.finrag && byId.finrag) ringMat.uniforms.uPr.value = WORLD.finrag.r * G;
+      if (byId.finrag && byId.finrag.w) ringMat.uniforms.uPr.value = byId.finrag.w.r * byId.finrag.w.hk * G;
     }
+    function atmSet(w, G) { const s = w.s, p = s.pos, sh = 1 + ((w.d.halo || 1.1) - 1) / Math.sqrt(w.hk);   /* the air stays a thin rim as the world grows */
+      atmRatio[w.ai] = 1 / sh; atmGeo.attributes.aRatio.needsUpdate = true; const st = w.d.stretch || 1, R0 = w.r * w.hk * G * sh;
+      dum.position.set(p.x, p.y + (TOPY - w.r * w.hk) * G, p.z); dum.rotation.set(w.d.tx || 0, s.a, w.d.tilt); dum.scale.set(R0, R0 * (st > 1 ? .94 : 1), R0 * st); dum.updateMatrix(); atm.setMatrixAt(w.ai, dum.matrix); }
+    /* hero amount of world w at position p: grows over the last part of the approach (mostly under the jump streaks), shrinks again after leaving; never at home or on the map */
+    const heroOf = (w, p, ov) => { const x = p - (w.si + 1); let k = 0;
+      if (x > -1 && x <= 0) k = smooth01((x + .62) / .32); else if (x > 0 && x < 1) k = 1 - smooth01((x - .3) / .3);
+      return k * (1 - ov); };
+    function setHero(p, ov, G) { let ch = false;
+      worlds.forEach(w => { const k = heroOf(w, p, ov), hk = 1 + (w.HK - 1) * k; w.heroK = k;
+        if (Math.abs(hk - w.hk) < 1e-5) return; w.hk = hk; ch = true; w.pg.scale.setScalar(hk); if (w.bg) w.bg.scale.setScalar(Math.max(.6, 1 / hk)); atmSet(w, G);
+        if (w.ringMesh) ringMat.uniforms.uPr.value = w.r * hk * G; });
+      if (ch) atm.instanceMatrix.needsUpdate = true; }
 
     /* ---------- camera ----------
        Stop 0 is the overview; stop i is station i. Every stop has its own camera position C and look-at point T (own azimuth, elevation and roll).
@@ -707,8 +907,9 @@
       const asp = W / H, t = tn(), Cs = [], Ts = [], c = new THREE.Vector3(), tt = new THREE.Vector3();
       if (portrait) fitView(PI / 2 + .12, 52 * D2R, .06, .94, .32, .9, c, tt);   /* on a phone the headline sits at the top: the field goes below it */ else fitView(.2, 40 * D2R, .05, .95, .1, .54, c, tt);
       Cs.push(c.toArray()); Ts.push(tt.toArray()); RL = [0];
+      if (portrait) placeBackdrop(c, tt, .93, 30 * D2R, .12); else placeBackdrop(c, tt, .66, 24 * D2R, .16);
       stations.forEach((s, i) => { const big = s.big > 1, pr = s.w ? s.w.r : 1.6, need = big ? 7.6 : Math.max(4.9, 2 * pr + 1.4);
-        const d = Math.max(big ? 15.5 : 10.2 + (pr - 1.5) * 2.4, need / (2 * t * asp)), el = EL[i % EL.length] * D2R, ty = (big ? .2 : .35) - (portrait ? .35 : 0);
+        const d = Math.max(big ? 15.5 : 10.2 + (pr - 1.5) * 2.4, need / (2 * t * asp)), el = EL[i % EL.length] * D2R, ty = (big ? .2 : .35) - (portrait ? .35 + (s.w ? s.w.r * s.w.HK * .5 : 0) : 0);
         Ts.push([s.pos.x, s.pos.y + ty, s.pos.z]); Cs.push([s.pos.x + d * sin(s.a) * cos(el), s.pos.y + ty + d * sin(el), s.pos.z + d * cos(s.a) * cos(el)]);
         RL.push(ROLL[i % ROLL.length] * D2R); });
       CE = extend(Cs); TE = extend(Ts);
@@ -724,25 +925,33 @@
       const ps = clamp(p, 0, NS), i = Math.min(NS - 1, Math.floor(ps)), f = ps - i, k = e5((f - .05) / .9), kl = e5((f - .03) / .74);
       crAt(CE, i, k, oc); crAt(TE, i, kl, ot);
       /* clearance: a soft push away from every world, identity outside 1.6x its keep-out radius, so the path never clips a planet and stays smooth */
-      for (let j = 0; j < NS; j++) { const s = stations[j], Rm = s.rad * G * .9, a = Rm * 1.6;
-        const cx = s.pos.x, cy = s.pos.y - (s.w ? s.w.r : 2) * G * .6, cz = s.pos.z, dx = oc[0] - cx, dy = oc[1] - cy, dz = oc[2] - cz, dd = Math.hypot(dx, dy, dz);
-        if (dd < a && dd > 1e-4) { const g = dd + 1.25 * (a - dd) * (a - dd) / (2 * a), m = g / dd; oc[0] = cx + dx * m; oc[1] = cy + dy * m; oc[2] = cz + dz * m; } }
+      for (let j = 0; j < NS; j++) { const s = stations[j], w = s.w, kh = w ? w.heroK : 0;
+        const Rm = G * (w ? lerp(s.rad * .9, Math.max(s.rad * .9, w.r * w.hk * 1.12 + .3), kh) : s.rad * .9);
+        pushOff(oc, s.pos.x, s.pos.y + G * (w ? lerp(-w.r * .6, TOPY - w.r * w.hk, kh) : -1.2), s.pos.z, Rm); }
+      /* the big props keep the camera out too (capsules, static, so the path stays a pure function of p) */
+      for (let j = 0; j < OBS.length; j++) { const o = OBS[j], ux = o[3] - o[0], uy = o[4] - o[1], uz = o[5] - o[2], ll = ux * ux + uy * uy + uz * uz;
+        const t = ll > 0 ? clamp(((oc[0] - o[0]) * ux + (oc[1] - o[1]) * uy + (oc[2] - o[2]) * uz) / ll, 0, 1) : 0;
+        pushOff(oc, o[0] + ux * t, o[1] + uy * t, o[2] + uz * t, o[6]); }
       return lerp(RL[i], RL[i + 1], k) + (BK[i] + BK[i + 1]) * .8 * sin(PI * k);
     }
+    function pushOff(oc, cx, cy, cz, Rm) { const a = Rm * 1.6, dx = oc[0] - cx, dy = oc[1] - cy, dz = oc[2] - cz, dd = Math.hypot(dx, dy, dz);
+      if (dd < a && dd > 1e-4) { const g = dd + 1.25 * (a - dd) * (a - dd) / (2 * a), m = g / dd; oc[0] = cx + dx * m; oc[1] = cy + dy * m; oc[2] = cz + dz * m; } }
     const ovOf = () => Math.max(io(state.map), 1 - smooth01(clamp(state.p, 0, 1) / .75));
     const camT = new THREE.Vector3(), camC = new THREE.Vector3(), side = new THREE.Vector3();
-    let lastP = 0, lastMs = 0, pSpeed = 0, warp = 0, fovNow = FOV;
+    let lastP = 0, lastMs = 0, pSpeed = 0, warp = 0, tun = 0, fovNow = FOV;
     function placeCamera(now, ms) {
       const G = 1 + (BOOST - 1) * ovOf();
       if (Math.abs(G - Gcur) > 1e-4) applyScale(G);
       const p = clamp(state.p, 0, NS), m = io(state.map);
+      setHero(p, ovOf(), G);
       let roll = pathAt(p, G, pc, pt);
       camC.fromArray(pc); camT.fromArray(pt);
       /* travel feel: in the middle of a leg the stars streak and the lens widens; it all settles before the stop */
       const dt = lastMs ? Math.min(.1, (ms - lastMs) / 1000) : 1 / 60; lastMs = ms;
       const sp = Math.abs(state.p - lastP) / Math.max(dt, 1e-3); lastP = state.p; pSpeed += (sp - pSpeed) * .2;
       const fr = Math.abs(p - Math.round(p));
-      warp = reduce ? 0 : smooth01((fr - .16) / .26) * (.8 + .4 * clamp(pSpeed / 2, 0, 1)) * (1 - m);
+      warp = reduce ? 0 : smooth01((fr - .2) / .18) * (.8 + .4 * clamp(pSpeed / 2, 0, 1)) * (1 - m);
+      tun = reduce ? 0 : smooth01((fr - .38) / .08) * (1 - m);   /* the brief bright tunnel at the very middle of a jump; it snaps off as the destination arrives */
       if (m > .001) { camC.lerp(MAPC, m); camT.lerp(MAPT, m); roll *= 1 - m; }
       /* a slow breath so a still view is never frozen; tiny, and sideways only */
       const d = camC.distanceTo(camT);
@@ -755,8 +964,8 @@
     function resize() {
       W = Math.max(2, canvas.clientWidth); H = Math.max(2, canvas.clientHeight);
       renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
-      portrait = W / H < .85;
-      setPoses(); sizeFx(); measure = 0; settled = false;
+      portrait = W / H < .85; const B0 = portrait ? 2.3 : 1.55; if (B0 !== BOOST) { BOOST = B0; Gcur = -1; }
+      setPoses(); sizeFx(); measure = 0; settled = false; if (!rocksBuilt) buildRocks();
     }
     let measure = 0, settled = false;
     new ResizeObserver(resize).observe(canvas);
@@ -777,7 +986,10 @@
       items.forEach(it => { if (it.s) project(it.s.pos.x, it.s.pos.y + it.s.top * G, it.s.pos.z, scr); else { const gp = groupPos[it.g]; project(gp.x, gp.y, gp.z, scr); }
         it.vis = scr[2] < 1; it.bx = scr[0]; it.by = scr[1]; it.tx = 0; it.ty = 0;
         if (!it.s && it.vis) it.vis = it.bx - it.w / 2 > 6 && it.bx + it.w / 2 < W - 6 && it.by > 72 && it.by < H - 40; });
-      for (let pass = 0; pass < 6; pass++) for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const keepIn = it => { if (!it.vis || !it.w) return; const x = it.bx + it.tx, y = it.by + it.ty, x0 = 8 + it.w / 2, x1 = W - 8 - it.w / 2, y0 = 8 + it.h * it.cy, y1 = H - 8 - it.h * (1 - it.cy);
+        it.tx += clamp(x, x0, Math.max(x0, x1)) - x; it.ty += clamp(y, y0, Math.max(y0, y1)) - y; };
+      items.forEach(keepIn);
+      for (let pass = 0; pass < 10; pass++) { if (pass) items.forEach(keepIn); for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
         const A = items[i], B = items[j]; if (!A.vis || !B.vis || !A.w || !B.w) continue;
         const ax = A.bx + A.tx - A.w / 2, ay = A.by + A.ty - A.h * A.cy, bx = B.bx + B.tx - B.w / 2, by = B.by + B.ty - B.h * B.cy;
         const ox = Math.min(ax + A.w, bx + B.w) - Math.max(ax, bx) + 8, oy = Math.min(ay + A.h, by + B.h) - Math.max(ay, by) + 5;
@@ -785,7 +997,12 @@
         const wa = A.s ? 1 : .35, wb = B.s ? 1 : .35, f = 1 / (wa + wb);
         if (oy <= ox * 1.6) { const s = (ay + A.h / 2 < by + B.h / 2 ? -1 : 1) * oy; A.ty += s * wa * f; B.ty -= s * wb * f; }
         else { const s = (ax + A.w / 2 < bx + B.w / 2 ? -1 : 1) * ox; A.tx += s * wa * f; B.tx -= s * wb * f; }
-      }
+      } }
+      items.forEach(keepIn);
+      /* whatever still collides after that: group captions give way first, then the later of two station labels */
+      for (let i = 0; i < items.length; i++) for (let j = 0; j < items.length; j++) { const A = items[i], B = items[j]; if (i === j || !A.vis || !B.vis || !A.w || !B.w) continue;
+        const ax = A.bx + A.tx - A.w / 2, ay = A.by + A.ty - A.h * A.cy, bx = B.bx + B.tx - B.w / 2, by = B.by + B.ty - B.h * B.cy;
+        if (Math.min(ax + A.w, bx + B.w) - Math.max(ax, bx) > 2 && Math.min(ay + A.h, by + B.h) - Math.max(ay, by) > 2 && (B.s ? (!A.s ? false : j > i) : true)) B.vis = false; }
       const k = settled ? .22 : 1; settled = true;
       items.forEach(it => { it.ox += (it.tx - it.ox) * k; it.oy += (it.ty - it.oy) * k;
         const t = !it.vis ? 'translate(-999px,-999px)' : `translate(${(it.bx + it.ox).toFixed(1)}px,${(it.by + it.oy).toFixed(1)}px) translate(-50%,${it.cy === 1 ? -100 : -50}%)`;
@@ -809,13 +1026,19 @@
       const now = ms / 1000, focusId = state.focus || null, wt = reduce ? now * .35 : now;
       const cp = placeCamera(now, ms), yaw = cp.yaw, d = cp.d, G = cp.G;
       scene.fog.near = d * .95 + 6; scene.fog.far = d * 1.9 + 34;
-      aim(key, yaw - .8, 56 * D2R); aim(rim, yaw + PI + .7, 22 * D2R); aim(fill, yaw + 1.35, 14 * D2R);
+      aim(key, yaw - 1.8, 24 * D2R); aim(rim, yaw + PI + .7, 22 * D2R); aim(fill, yaw + 1.35, 14 * D2R);
       SU.uTime.value = wt; SU.uKey.value.copy(key.position).normalize(); SU.uFogN.value = scene.fog.near; SU.uFogF.value = scene.fog.far;
       starU.uT.value = now; starU.uPR.value = fx.on && rtMain ? Math.min(renderer.getPixelRatio(), 1.5) : renderer.getPixelRatio(); starU.uDim.value = 1 - .55 * warp;
       camera.updateMatrixWorld(); sky.position.copy(camera.position); starsPts.position.copy(camera.position); corona.quaternion.copy(camera.quaternion);
       /* hyperspace streaks */
       if (NQ) { const on = warp > .01; streaks.visible = on;
-        if (on) { qU.uCam.value.copy(camera.position); camera.getWorldDirection(qU.uDir.value);   /* streaks run to the vanishing point ahead, the classic jump look */ qU.uK.value = warp * 1.3; qU.uLen.value = 2 + 26 * warp * (1 + .5 * clamp(pSpeed / 3, 0, 1)); } }
+        if (on) { qU.uCam.value.copy(camera.position); camera.getWorldDirection(qU.uDir.value);   /* streaks run to the vanishing point ahead, the classic jump look */ qU.uK.value = warp * 1.3 * (1 + 1.4 * tun); qU.uLen.value = 2 + 26 * warp * (1 + .5 * clamp(pSpeed / 3, 0, 1)); } }
+      tunnel.visible = tun > .01; if (tunnel.visible) { tunnel.position.copy(camera.position); tunnel.quaternion.copy(camera.quaternion); tunU.uK.value = tun; tunU.uT.value = now; }
+      glints.position.copy(camera.position); updateHW(wt);
+      /* home backdrop fades with the overview; the giant and the two suns belong to their own worlds' approach */
+      { const ov = ovOf(); backdrop.visible = ov > .02; backM.uniforms.uFade.value = smooth01(ov); }
+      if (giant) { giant.visible = wGiant.heroK > .02; giant.material.uniforms.uFade.value = wGiant.heroK; }
+      if (wDes) sunsFade.value = .15 + .85 * wDes.w.heroK;
 
       const hot = focusId || hoverId;
       stations.forEach((s, si) => {
@@ -834,10 +1057,12 @@
         addC(col2.copy(w.air).multiplyScalar(.32 * dim), cLive, .3 * s.hs);
         for (let mi = 0; mi < w.mats.length; mi++) w.mats[mi].uniforms.uRim.value.copy(col2);
         w.spinG.rotation.y = wt * w.d.spin;
+        if (w.ringMesh) { const m0 = w.mats[0].uniforms, e = w.ringMesh.matrixWorld, sc = G * w.hk; w.ringMesh.updateWorldMatrix(true, false);
+          m0.uRC.value.setFromMatrixPosition(e); m0.uRN.value.setFromMatrixColumn(e, 2).normalize(); m0.uRI.value = w.r * 1.32 * sc; m0.uRO.value = w.r * 1.82 * sc; }
         if (w.belt) w.belt.parent.rotation.y = wt * w.beltSp;
         if (w.twin) { const th = wt * .09 + 1.2, rx = w.tw[0], rz = w.tw[1], ca = cos(th) * 3, sa = sin(th) * 2.55;
           w.twin.position.set(rx * ca + rz * sa, sin(th) * .9, rz * ca - rx * sa); w.twin.rotation.y = wt * .07;
-          dum.position.set(s.pos.x + G * w.twin.position.x, s.pos.y + G * (TOPY + w.twin.position.y - w.r), s.pos.z + G * w.twin.position.z); dum.rotation.set(0, 0, 0); dum.scale.setScalar(G * 1.1);
+          const hk = w.hk; dum.position.set(s.pos.x + G * hk * w.twin.position.x, s.pos.y + G * (TOPY + hk * (w.twin.position.y - w.r)), s.pos.z + G * hk * w.twin.position.z); dum.rotation.set(0, 0, 0); dum.scale.setScalar(G * 1.1 * hk);
           dum.updateMatrix(); atm.setMatrixAt(NA - 1, dum.matrix); atm.instanceMatrix.needsUpdate = true; }
         for (let mi = 0; mi < w.moons.length; mi++) { const m = w.moons[mi], th = wt * m.sp + m.ph, x = cos(th) * m.rad, z0 = sin(th) * m.rad, y = z0 * sin(m.inc), z = z0 * cos(m.inc);
           m.me.position.set(x * cos(m.node) + z * sin(m.node), y, -x * sin(m.node) + z * cos(m.node)); m.me.rotation.y = wt * .2; }
