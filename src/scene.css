@@ -1,8 +1,6 @@
 /* Shared look of every SVG scene. Loaded by index.html and scene.html. */
-@font-face{font-family:"Syne";src:url("../vendor/fonts/syne-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:block}
-/* One typeface on the whole site: Syne. Scenes were laid out for a narrower face, so inside scenes the same Syne file is
-   registered under the scene family name at 86% glyph size, which keeps every label inside the space it was drawn for. */
-@font-face{font-family:"Hanken";src:url("../vendor/fonts/syne-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:block;size-adjust:86%}
+/* One typeface on the whole site: Hanken Grotesk, two weights (500 text, 600 headings and figures). */
+@font-face{font-family:"Hanken";src:url("../vendor/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2");font-weight:500 800;font-display:swap}
 :root{
   /* PALETTE.md: ink, pearl, gold, mint. The variable names are historical; the values are the palette. */
   --ground:#08090D;--card:#11131A;--tint:#1A1D27;--line:#2A2F3D;--grey:#5D6679;
@@ -63,6 +61,6 @@ svg.scene text.pt.n,svg.scene text.pt.a,svg.scene text.pt.d,svg.scene text.pt.k{
 svg.scene text{font-size:17px;fill:var(--ink);font-weight:500}
 svg.scene .xs{font-size:12.5px} svg.scene .s{font-size:14.5px} svg.scene .l{font-size:22px;font-weight:600}
 svg.scene .xl{font-size:30px;font-weight:600;letter-spacing:-.01em}
-svg.scene .num{font-family:"Syne","Hanken",sans-serif;font-size:44px;font-weight:600;letter-spacing:-.02em}
+svg.scene .num{font-family:"Hanken","Segoe UI",sans-serif;font-size:44px;font-weight:600;letter-spacing:-.02em}
 svg.scene .t2{fill:var(--ink2)} svg.scene .t3{fill:var(--ink3)} svg.scene .tw{fill:var(--night)} svg.scene .tk{fill:var(--night)} svg.scene .tp{fill:var(--ink)} svg.scene .ta{fill:var(--live)}
 svg.scene .tg{fill:var(--agent)} svg.scene .td{fill:var(--done)} svg.scene .b{font-weight:600} svg.scene .mid{text-anchor:middle} svg.scene .end{text-anchor:end}

@@ -66,8 +66,8 @@
     <g transform="translate(${x} 548)"><g data-e="tile${i}">
       <rect x="4" y="7" width="${w}" height="150" rx="20" class="sh"/><rect width="${w}" height="150" rx="20" class="cd"/>
       <text ${i === 0 ? 'data-e="cnt"' : ''} x="22" y="62" class="num">${num}</text>
-      <text x="22" y="98" class="l t2" style="font-weight:550">${lab}</text>
-      <text ${i === 0 ? 'data-e="hrs"' : ''} x="22" y="128" class="l ${subCls}" style="font-weight:550">${sub}</text>
+      <text x="22" y="98" class="l t2" style="font-weight:600">${lab}</text>
+      <text ${i === 0 ? 'data-e="hrs"' : ''} x="22" y="128" class="l ${subCls}" style="font-weight:600">${sub}</text>
     </g></g>`;
   const miniRow = i => `<g data-g="mr">
       <rect x="72" y="0" width="1056" height="34" rx="10" class="cd"/>

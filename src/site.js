@@ -126,9 +126,12 @@
     quiet = Math.abs(p - before) > .0004 || (mapE > 0 && mapE < 1) ? 0 : quiet + 1;
     const cover = near >= 1 ? 1 - smooth(clamp((off - .12) / .22, 0, 1)) : 0;          /* how much the nearest panel hides the world */
 
-    /* the only per-panel work: mark the one in view, once */
+    /* panels fade and settle in as they arrive, so the world stays visible while travelling; never an empty slab */
     panels.forEach((el, i) => {
-      const on = !bare && Math.abs(p - (i + 1)) < .55;
+      const d = Math.abs(p - (i + 1)), v = bare ? 0 : 1 - smooth(clamp((d - .1) / .34, 0, 1)), k = v.toFixed(3);
+      if (k !== el._k) { el._k = k; el.style.opacity = k; el.style.visibility = v > .01 ? 'visible' : 'hidden'; el.style.pointerEvents = v > .6 ? 'auto' : 'none';
+        el.style.transform = v >= 1 || reduce ? '' : `scale(${(.94 + .06 * v).toFixed(4)})`; }
+      const on = v > .35;
       if (on !== !!el._on) { el._on = on; el.classList.toggle('on', on);
         if (on) { restart(el); if (W) W.seen(ids[i]); ticks[i].classList.add('seen'); items[i].classList.add('seen'); labels[ids[i]].classList.add('seen'); } }
     });
