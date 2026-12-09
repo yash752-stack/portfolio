@@ -216,5 +216,7 @@ ${['hero', ...all.filter(p => p.gl).map(p => p.gl)].filter(id => existsSync(join
 </body>
 </html>
 `;
-writeFileSync(join(root, 'index.html'), html);
+/* a new stamp on every build, so browsers never keep serving old scripts or styles after an update */
+const stamp = Date.now().toString(36);
+writeFileSync(join(root, 'index.html'), html.replace(/((?:src|href)="(?:src|vendor)\/[^"]+\.(?:js|css))"/g, `$1?v=${stamp}"`));
 console.log('index.html written, ' + all.length + ' projects');
