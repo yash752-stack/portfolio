@@ -278,3 +278,11 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 @media (max-width:380px){.here-ic{display:none}.here{padding:0 8px 0 12px}.here-t{font-size:14.5px}}
 @media (max-height:620px) and (min-width:901px){.stack{display:none}}
 @media (prefers-reduced-motion:reduce){.cue-l i{animation:none;transform:translateY(13px)}.ticks button::before,.ticks button::after{transition:none}}
+/* bottom bar without the row of dashes: where you are on the left, Previous and Next as clear buttons on the right */
+.bar .ticks{display:none}
+.bar .prev{margin-left:auto}
+.bar .step{background:var(--coal-b);box-shadow:inset 0 0 0 1px var(--seam);padding:0 16px;max-width:240px}
+.bar .step:hover{box-shadow:inset 0 0 0 1px var(--steel)}
+.bar .next{background:var(--gold);box-shadow:none}
+.bar .next .step-k{color:var(--on-gold);opacity:.7}.bar .next .step-t,.bar .next svg,.bar .next:hover svg{color:var(--on-gold)}
+.bar .next:hover{background:var(--gold-hi);box-shadow:none}
