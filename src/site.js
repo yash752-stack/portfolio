@@ -174,8 +174,8 @@
     hereT.textContent = s >= 1 ? names[s - 1] : 'Home';
     here.setAttribute('aria-label', (s >= 1 ? 'Stop ' + s + ' of ' + N + ', ' + names[s - 1] : 'Home') + '. Show all stops');
     prevB.hidden = s < 1; prevT.textContent = s === 1 ? 'Home' : s > 1 ? names[s - 2] : '';
-    prevB.setAttribute('aria-label', 'Previous: ' + prevT.textContent);
-    nextT.textContent = s < N ? names[s] : 'Home'; nextB.setAttribute('aria-label', 'Next: ' + nextT.textContent);
+    prevB.setAttribute('aria-label', 'Previous: ' + prevT.textContent); prevB.title = prevT.textContent;
+    nextT.textContent = s < N ? names[s] : 'Home'; nextB.setAttribute('aria-label', 'Next: ' + nextT.textContent); nextB.title = nextT.textContent;
     nextB.classList.toggle('first', s === 0);
     ticks.forEach((t, k) => t.classList.toggle('cur', k === s - 1));
     items.forEach((b, k) => { b.classList.toggle('cur', k === s - 1); if (k === s - 1) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); });

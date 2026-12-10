@@ -286,3 +286,8 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 .bar .next{background:var(--gold);box-shadow:none}
 .bar .next .step-k{color:var(--on-gold);opacity:.7}.bar .next .step-t,.bar .next svg,.bar .next:hover svg{color:var(--on-gold)}
 .bar .next:hover{background:var(--gold-hi);box-shadow:none}
+/* Previous and Next are arrows only; the destination name stays as the tooltip and the screen-reader label */
+.bar .step .step-tx{display:none}
+.bar .step{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center;max-width:none}
+.bar .step svg{width:24px;height:24px;color:var(--pearl)}
+.bar .next svg{color:var(--on-gold)}
