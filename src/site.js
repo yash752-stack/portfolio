@@ -31,12 +31,30 @@
   const longTitle = i => { const h = panels[i] && panels[i].querySelector('h2'); return h ? h.textContent : ''; };
   const two = n => (n < 10 ? '0' : '') + n;
 
+  /* one icon per stop: the marker on its planet. The name shows on hover and is the screen-reader label. */
+  const GLYPHS = {
+    how: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5.5 4.700M12 11.5l5.5 4.700"/>',
+    classroom: '<path d="M3 8l12-3 1.5 5.5-12 3z"/><path d="M16 9.5l4 1M7 13.5V19h5"/><circle cx="19.5" cy="10.8" r="1"/>',
+    callai: '<path d="M3 12h1.5M7 8v8M10.5 4.5v15M14 9v6M17.5 6.5v11M21 11v2"/>',
+    voicekb: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M9 21h6"/>',
+    eyeside: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    finrag: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 17v-3M12 17v-6M15 17v-4"/>',
+    focusguard: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.300-1.5-7.5-4.900-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/>',
+    vektor: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10M10 20v-5.5h4V20"/>',
+    jobhunter: '<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 5.5v2M3 13h18"/>',
+    renewal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+    camview: '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M12 4v12.5M3 10.2h18M8.5 20.5h7M12 16.5v4"/>',
+    cardcheck: '<path d="M7 3h7.5L19 7.5V21H7z"/><path d="M10 3v4M12.5 3v4M10 15l1.8 1.8 3.700-3.8"/>',
+    decks: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v3.5M8 21l4-1.5 4 1.5M10.5 8v4l3.5-2z"/>',
+    hire: '<path d="M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z"/>'
+  };
   /* ---------- build: station labels, ticks, index ---------- */
   const box = $('wlabels'), labels = {}, ticksEl = $('ticks'), ticks = [], cols = $('idxCols'), items = [];
   const hoverIn = id => () => { if (W) W.hover(id); }, hoverOut = () => { if (W) W.hover(null); };
   D.stations.forEach((s, i) => {
     const w = document.createElement('div'), b = document.createElement('button');
-    w.className = 'wl'; b.type = 'button'; b.tabIndex = -1; b.textContent = s.name;
+    w.className = 'wl'; b.type = 'button'; b.tabIndex = -1; b.dataset.name = s.name; b.setAttribute('aria-label', s.name);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GLYPHS[s.id] || '<circle cx="12" cy="12" r="4"/>') + '</svg>';
     b.addEventListener('click', () => go(i + 1)); b.addEventListener('mouseenter', hoverIn(s.id)); b.addEventListener('mouseleave', hoverOut);
     w.appendChild(b); box.appendChild(w); labels[s.id] = w;
   });
