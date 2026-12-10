@@ -314,3 +314,9 @@ html{touch-action:pan-y}
   .home{scroll-snap-align:start}
   .panel{scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(var(--top) + 2px)}
 }
+@media (max-width:900px),(orientation:portrait){
+  /* phone card stays short so the live model owns the top half of the screen */
+  .proj:not(.open) .conn,.proj:not(.open) .pgroup{display:none}
+  .proj:not(.open) .stats{margin-top:12px}
+  .proj:not(.open) .film-b{margin-top:14px}
+}
