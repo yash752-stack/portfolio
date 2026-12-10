@@ -301,3 +301,16 @@ kbd{font:inherit;font-size:11.5px;font-weight:600;color:var(--fog);padding:1px 7
 .wg{display:none}
 @media (max-width:900px),(orientation:portrait){.wl button{width:34px;height:34px;padding:0;font-size:0}.wl button svg{width:17px;height:17px}}
 .fine a{color:inherit}
+/* the stop you are flying towards names itself: project name and one line on what it is */
+.wcap{position:absolute;left:52px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:3px;width:max-content;max-width:min(340px,60vw);pointer-events:none;text-shadow:0 1px 12px #000,0 0 3px #000}
+.wl.cur .wcap{display:flex}
+.wcap b{font-size:clamp(20px,1.9vw,30px);font-weight:600;line-height:1.1;color:var(--pearl)}
+.wcap i{font-style:normal;font-size:15px;font-weight:500;line-height:1.3;color:var(--gold-hi)}
+.wl.cur button::after{display:none}
+/* phones: no sideways drag or pinch-zoom by accident, and one swipe lands exactly on one project */
+html{touch-action:pan-y}
+@media (hover:none) and (pointer:coarse){
+  html{scroll-snap-type:y mandatory}
+  .home{scroll-snap-align:start}
+  .panel{scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(var(--top) + 2px)}
+}

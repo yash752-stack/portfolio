@@ -143,7 +143,7 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>${ME.name} | AI engineer for hire</title>
 <meta name="description" content="Computer vision, voice and LLM agents, and the web apps around them. Freelance AI engineer in ${ME.place}.">
 <link rel="stylesheet" href="src/scene.css">

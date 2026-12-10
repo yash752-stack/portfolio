@@ -57,6 +57,8 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GLYPHS[s.id] || '<circle cx="12" cy="12" r="4"/>') + '</svg>';
     b.addEventListener('click', () => go(i + 1)); b.addEventListener('mouseenter', hoverIn(s.id)); b.addEventListener('mouseleave', hoverOut);
     w.appendChild(b); box.appendChild(w); labels[s.id] = w;
+    /* what this stop is, shown beside its marker while you fly towards it */
+    const cap = document.createElement('span'); cap.className = 'wcap'; const cn = document.createElement('b'), cd = document.createElement('i'); cn.textContent = s.name; cd.textContent = longTitle(i); cap.append(cn, cd); w.appendChild(cap);
   });
   (D.groups || []).forEach((g, i) => { const w = document.createElement('div'); w.className = 'wg'; w.textContent = g.title; box.appendChild(w); labels['g' + i] = w; });
   sections.forEach((sec, si) => {
@@ -99,7 +101,7 @@
   const pinAt = pinId ? ids.indexOf(pinId) + 1 : isFinite(pinP) ? clamp(pinP, 0, N) : -1, pinned = pinAt >= 0;
   if (pinned) { body.classList.add('pinned'); const el = panels[Math.round(pinAt) - 1]; if (el && !bare) el.classList.add('pin'); if (pinAt >= .5) home.style.display = 'none'; }
   let ys = [0], mapOn = false, mapE = 0, shown = -1, settled = -1, quiet = 0, lastT = 0, opener = null, labelKey = '';
-  const measure = () => { const top = parseFloat(getComputedStyle(doc).getPropertyValue('--top')) || 64; ys = [0].concat(panels.map(el => Math.max(1, el.offsetTop - top - 2))); };
+  const measure = () => { const top = parseFloat(getComputedStyle(doc).getPropertyValue('--top')) || 64; const base = $('panels').getBoundingClientRect().top + window.scrollY; ys = [0].concat(panels.map(el => Math.max(1, Math.round(base + el.offsetTop - top - 2)))); };
   const pOf = y => { if (y <= 0) return 0; for (let i = 1; i <= N; i++) if (y < ys[i]) return i - 1 + (y - ys[i - 1]) / (ys[i] - ys[i - 1]); return N; };
   const stopNow = () => pinned ? Math.round(pinAt) : Math.round(pOf(window.scrollY));
 
