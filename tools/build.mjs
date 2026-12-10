@@ -111,6 +111,8 @@ const GLYPH = { doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17
   undo: '<path d="M4 9h10a6 6 0 010 12H9"/><path d="M8 5L4 9l4 4"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>', linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2.500 2.500 0 015 0v4M12 10v7"/>',
   github: '<path d="M9 19c-4 1.300-4-2-6-2.500M15 21v-3.500a3 3 0 00-.800-2.300c2.800-.300 5.800-1.400 5.800-6.200a4.800 4.800 0 00-1.300-3.300 4.500 4.500 0 00-.100-3.300s-1.100-.300-3.500 1.300a12 12 0 00-6.200 0C6.500 2.100 5.400 2.400 5.400 2.400a4.500 4.500 0 00-.100 3.300A4.800 4.800 0 004 9c0 4.800 3 5.900 5.800 6.200A3 3 0 009 17.500V21"/>' };
+/* the 3D world floats each station's first figure beside its planet: [figure, caption], only where that entry is a figure (not an icon) */
+stations.forEach(s => { const f = STATS[s.id] && STATS[s.id][0]; if (f && !GLYPH[f[0]]) s.stat = [f[0], f[1]]; });
 const glyph = (k, sz = 22) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[k]}</svg>`;
 const stats = id => `<ul class="stats">${STATS[id].map(([a, b]) => GLYPH[a] ? `<li class="ic"><i>${glyph(a, 26)}</i><span>${esc(b)}</span></li>` : `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
 const filmB = `<button class="film-b" type="button" data-film="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Watch the film</span></button>`;
@@ -188,7 +190,7 @@ ${all.map(panel).join('\n')}
         ${svc('web', 'Web apps and automation', 'FastAPI portals, dashboards, desktop tools and Google Sheets automations.')}
       </ul>
       <p class="cta"><a class="btn" href="mailto:${ME.email}">${glyph('mail')}${ME.email}</a><a class="btn ghost" href="${ME.linkedin}" target="_blank" rel="noopener">${glyph('linkedin')}LinkedIn</a><a class="btn ghost" href="${ME.github}" target="_blank" rel="noopener">${glyph('github')}GitHub</a></p>
-      <p class="fine">${ME.name}, ${ME.place}. Every figure on this page comes from the project's own records.</p>
+      <p class="fine">${ME.name}, ${ME.place}. Every figure on this page comes from the project's own records. Planet textures: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, CC BY 4.0.</p>
     </div>
   </section>
 </main>

@@ -164,6 +164,16 @@
       vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z); }
       vec3 rotA(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1. - c); }
     `;
+    /* equirect sampling by direction: longitude/latitude from the unit vector; gradients are unwrapped across the 0/1 longitude seam so mip selection never jumps */
+    const EQ = `
+      vec2 eqUV(vec3 d){ return vec2(atan(-d.z, d.x) * .1591549 + .5, asin(clamp(d.y, -1., 1.)) * .3183099 + .5); }
+      vec2 eqW(vec2 g){ g.x -= floor(g.x + .5); return g; }
+      #if __VERSION__ >= 300
+        #define TG(s, uv, gx, gy) textureGrad(s, uv, gx, gy)
+      #else
+        #define TG(s, uv, gx, gy) texture2D(s, uv)
+      #endif
+    `;
     const OUT = `
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -176,8 +186,15 @@
       uniform float uTime, uKind, uBump, uFogN, uFogF, uFade, uRI, uRO;
       uniform vec3 uRN, uRC;
       uniform vec3 uC0, uC1, uC2, uRim, uKey, uSun, uSeed, uSpot, uFogC, uLava, uLavaHi, uCity;
+      uniform sampler2D uMap, uCloudT, uNightT, uRingT;   /* real surface maps: uMix fades a world from its procedural surface to its graded map once the map has loaded */
+      uniform float uMix, uVC, uHue, uSat, uCon, uOver, uPC, uPL, uCloudK, uCloudSp, uNightK, uWater, uRingMix;
+      uniform vec3 uTint;
       varying vec3 vP, vN, vW;
       ${NOISE}
+      ${EQ}
+      /* per-world grade: hue turned about the grey axis, saturation, contrast about mid-grey, then a tint */
+      vec3 grade(vec3 c){ c = max(rotA(c, vec3(.57735), uHue), 0.); float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, uSat), 0.);
+        return pow(c / .2, vec3(uCon)) * .2 * uTint; }
       vec3 ramp(float h){ h = clamp(h, 0., 1.); return h < .5 ? mix(uC0, uC1, h * 2.) : mix(uC1, uC2, h * 2. - 1.); }
       float crater(vec3 x){ vec3 i = floor(x), f = fract(x); float hh = 0.;   /* every crater in reach adds its own bowl and rim: no seams at cell borders */
         for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int k = -1; k <= 1; k++) { vec3 g = vec3(float(k), float(y), float(z)), c = i + g; float id = h31(c + 7.3); if (id < .4) continue;
@@ -190,7 +207,8 @@
       void main(){
         vec3 p = normalize(vP), q = p + uSeed; float t = uTime, fw = length(fwidth(p)), af = smoothstep(.014, .004, fw), ab = smoothstep(.03, .008, fw);   /* af: fades detail finer than a pixel or two */
         vec3 Ng = normalize(vN), N = Ng, V = normalize(cameraPosition - vW), S = normalize(uSun - vW), L = normalize(uKey + S * .12);
-        float dg = dot(Ng, L), h = 0., spec = 0., shin = 30., bk = uBump; vec3 alb = uC1, emi = vec3(0.), emiN = vec3(0.);
+        float dg = dot(Ng, L), h = 0., spec = 0., shin = 30., bk = uBump, pcl = 0., pland = 0.; vec3 alb = uC1, emi = vec3(0.), emiN = vec3(0.);
+        vec2 uv0 = eqUV(p), gx = eqW(dFdx(uv0)), gy = eqW(dFdy(uv0));
         if (IS(0.)) {            /* banded gas giant */
           vec3 r = rotY(p, t * .02 * sin(p.y * 6.)); float w = fbm(r * vec3(2., 5.5, 2.) + uSeed), lat = r.y + (w - .5) * .22;
           float b1 = .5 + .5 * sin(lat * 13. + 1.), b2 = .5 + .5 * sin(lat * 38. + w * 5.);
@@ -210,7 +228,7 @@
           vec3 r = rotY(p, t * .018), wq = r * 2.1; wq += 1.2 * vec3(fbm3(wq + 1.7), fbm3(wq + 9.2), fbm3(wq + 3.3));
           float cloud = smoothstep(.5, .74, fbm(wq * 1.4 + uSeed));
           alb = mix(mix(uC0, uC1, fbm3(q * 5.) * .8), mix(uC1, uC2, .35), isl); alb = mix(alb, uC2, cloud * .95);
-          spec = (1. - cloud) * (1. - isl) * .9; shin = 70.; h = cloud * .35 + smoothstep(.55, .7, fbm(q * 2.3)) * .3;
+          spec = (1. - cloud) * (1. - isl) * .9; shin = 70.; h = cloud * .35 + smoothstep(.55, .7, fbm(q * 2.3)) * .3; pcl = cloud; pland = isl;
         } else if (IS(3.)) {     /* ice world: polar caps and two scales of cracks */
           float n = fbm(q * 3.), cap = smoothstep(.6, .78, abs(p.y) + (n - .5) * .3);
           vec3 v = vor(q * 4. + (fbm3(q * 2.5) - .5) * 1.1); float e1 = v.y - v.x, cr = 1. - smoothstep(0., .045 + fwidth(e1), e1);
@@ -222,7 +240,7 @@
           float land = smoothstep(.48, .53, fbm(q * 1.7)), m = fbm(q * 6.);
           alb = mix(uC0 * (.8 + .4 * fbm3(q * 8.)), mix(uC1, uC2, smoothstep(.4, .8, m)), land);
           float cl = smoothstep(.58, .8, fbm(rotY(p, t * .015) * 3. + uSeed + 3.)); alb = mix(alb, uC2, cl * .7);
-          h = smoothstep(.42, .6, fbm(q * 1.7)) * (.3 + m * .6) + cl * .2; spec = (1. - land) * (1. - cl) * .55; shin = 50.;
+          h = smoothstep(.42, .6, fbm(q * 1.7)) * (.3 + m * .6) + cl * .2; spec = (1. - land) * (1. - cl) * .55; shin = 50.; pcl = cl;
         } else if (IS(5.)) {     /* cratered moon: maria and three sizes of crater */
           float n = fbm(q * 2.6), mare = smoothstep(.52, .62, fbm3(q * 1.3 + 4.));
           float cr = crater(q * 2.6) * .7 + crater(q * 6. + 3.) * .4 + crater(q * 14. + 9.) * .22 * af;
@@ -269,7 +287,20 @@
           float c = fbm(wq + uSeed), land = smoothstep(.5, .56, fbm(q * 1.6));
           alb = mix(mix(uC1, uC0, land * .6), uC2, smoothstep(.45, .7, c));
           vec3 v = vor(q * 22.); emiN = uCity * land * step(.62, v.z) * (1. - smoothstep(.05, .14, v.x)) * 2.4 + uCity * land * smoothstep(.55, .8, fbm3(q * 9.)) * .05;
-          h = c * .2; spec = (1. - land) * .5; shin = 60.;
+          h = c * .2; spec = (1. - land) * .5; shin = 60.; pcl = smoothstep(.45, .7, c);
+        }
+        if (uMix > 0.) {   /* the map: graded albedo, the recipe's own structure kept by uOver, clouds, islands, city lights */
+          vec3 raw = TG(uMap, vec2(uv0.x, clamp(uv0.y, .5 - uVC, .5 + uVC)), gx, gy).rgb, ma = grade(raw); float ml = dot(ma, vec3(.2126, .7152, .0722));
+          /* uVC: a gas giant's last band is carried over its pole, hiding the map's polar storm */
+          float pl = dot(alb, vec3(.2126, .7152, .0722)) / max(dot(uC1, vec3(.2126, .7152, .0722)), .001);
+          vec3 a2 = ma * mix(1., clamp(pl, .15, 1.8), uOver);
+          a2 = mix(a2, mix(uC1, uC2, .35), pland * uPL); a2 = mix(a2, uC2, pcl * uPC);
+          float cc = 0.; if (uCloudK > 0.) { cc = smoothstep(.02, .6, TG(uCloudT, uv0 + vec2(t * uCloudSp, 0.), gx, gy).r) * uCloudK; a2 = mix(a2, uC2, cc); }
+          float sp2 = spec * (1. - cc); if (uWater > 0.) sp2 = smoothstep(.03, .12, raw.b - raw.r) * (1. - pcl * uPC) * .55;
+          alb = mix(alb, a2, uMix); spec = mix(spec, sp2, uMix);
+          float mk = smoothstep(.5, 1.5, min(length(gx) * 1536., length(gy) * 768.));   /* map relief only where a texel is about a pixel or smaller: magnified texels would show as steps */
+          h = mix(h, (sqrt(ml) * .9 + cc * .3) * mk + h * .5 * uOver, uMix);
+          if (uNightK > 0.) { vec3 nm = TG(uNightT, uv0, gx, gy).rgb; emiN = mix(emiN, uCity * smoothstep(.015, .45, dot(nm, vec3(.2126, .7152, .0722))) * (1. - pcl * uPC * .7) * 2.6 * uNightK, uMix); }
         }
         if (bk > 0.) N = bumpN(N, h * bk * ab);
         float dif = max(dot(N, L), 0.) * smoothstep(-.02, .08, dg), nv = max(dot(Ng, V), 0.);
@@ -277,7 +308,9 @@
           float dn = dot(L, uRN); if (abs(dn) > .015) { float tt = dot(uRC - vW, uRN) / dn;
             if (tt > 0.) { float rx = (length(vW + L * tt - uRC) - uRI) / (uRO - uRI);
               if (rx > 0. && rx < 1.) { float n = vn(vec3(rx * 60., 0., 0.)) * .5 + vn(vec3(rx * 170., 3., 0.)) * .3 + vn(vec3(rx * 9., 9., 0.)) * .2;
-                dif *= 1. - .88 * smoothstep(0., .06, rx) * smoothstep(1., .9, rx) * (.2 + .8 * n) * (1. - .9 * exp(-pow((rx - .62) / .022, 2.))); } } } }
+                float dn0 = smoothstep(0., .06, rx) * smoothstep(1., .9, rx) * (.2 + .8 * n) * (1. - .9 * exp(-pow((rx - .62) / .022, 2.)));
+                if (uRingMix > 0.) dn0 = mix(dn0, TG(uRingT, vec2(rx, .5), vec2(0.), vec2(0.)).a, uRingMix);
+                dif *= 1. - .88 * dn0; } } } }
         vec3 H = normalize(L + V); float sp = spec * pow(max(dot(N, H), 0.), shin) * smoothstep(0., .2, dg);
         vec3 col = alb * (vec3(1., .98, .95) * 1.22 * dif + .008 + .025 * nv) + sp * vec3(1., .97, .92) + emi + emiN * (1. - smoothstep(-.15, .2, dg));
         col += uRim * pow(1. - nv, 2.5) * smoothstep(-.2, .45, dg) * 1.3;
@@ -289,11 +322,14 @@
     /* uniforms every surface shares (one object each, so one write per frame updates all) */
     const SU = { uTime: { value: 0 }, uKey: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3() }, uFogN: { value: 40 }, uFogF: { value: 120 },
       uFogC: { value: new THREE.Color(NIGHT) }, uGold: { value: new THREE.Color(STAR_MID) }, uGoldHi: { value: new THREE.Color(STAR_HI) },
-      uLava: { value: new THREE.Color(0xE0561C) }, uLavaHi: { value: new THREE.Color(0xFFB070) }, uCity: { value: new THREE.Color(0xE8C9A0) } };
+      uLava: { value: new THREE.Color(0xE0561C) }, uLavaHi: { value: new THREE.Color(0xFFB070) }, uCity: { value: new THREE.Color(0xE8C9A0) },
+      uRingT: { value: null }, uRingMix: { value: 0 } };
     const KIND = { gas: 0, storm: 1, ocean: 2, ice: 3, twin: 4, crater: 5, desert: 6, crystal: 7, machine: 8, molten: 9, plates: 10, haze: 11, home: 12 };
     const planetMat = (kind, c, bump, seed, spot) => new THREE.ShaderMaterial({ vertexShader: VS_W, fragmentShader: FS_PLANET, extensions: { derivatives: true },
       uniforms: Object.assign({}, SU, { uKind: { value: KIND[kind] }, uBump: { value: bump }, uC0: { value: new THREE.Color(c[0]) }, uC1: { value: new THREE.Color(c[1]) }, uC2: { value: new THREE.Color(c[2]) },
-        uRim: { value: new THREE.Color(0) }, uFade: { value: 1 }, uRI: { value: 0 }, uRO: { value: 0 }, uRN: { value: new THREE.Vector3(0, 1, 0) }, uRC: { value: new THREE.Vector3() }, uSeed: { value: new THREE.Vector3(seed * 3.1, seed * 1.7, seed * 2.3) }, uSpot: { value: spot || new THREE.Vector3(1, 0, 0) } }) });
+        uRim: { value: new THREE.Color(0) }, uFade: { value: 1 }, uRI: { value: 0 }, uRO: { value: 0 }, uRN: { value: new THREE.Vector3(0, 1, 0) }, uRC: { value: new THREE.Vector3() }, uSeed: { value: new THREE.Vector3(seed * 3.1, seed * 1.7, seed * 2.3) }, uSpot: { value: spot || new THREE.Vector3(1, 0, 0) },
+        uMap: { value: null }, uCloudT: { value: null }, uNightT: { value: null }, uMix: { value: 0 }, uVC: { value: .5 }, uHue: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
+        uOver: { value: 0 }, uPC: { value: 0 }, uPL: { value: 0 }, uCloudK: { value: 0 }, uCloudSp: { value: 0 }, uNightK: { value: 0 }, uWater: { value: 0 } }) });
 
 
     /* the worlds: kind, radius, axial lean (tilt about z, tx about x), spin (rad/s), dark / mid / light surface colours, bump, air colour (0 = airless), extras.
@@ -325,13 +361,15 @@
       uniforms: Object.assign({}, SU, { uIn: { value: 1 }, uOut: { value: 2 }, uPr: { value: 1 }, uC1: { value: new THREE.Color(0x6A5A46) }, uC2: { value: new THREE.Color(0xD8C8AC) } }),
       vertexShader: `varying vec3 vL, vW, vCen, vNr; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz;
         vCen = (modelMatrix * vec4(0., 0., 0., 1.)).xyz; vNr = normalize(mat3(modelMatrix) * vec3(0., 0., 1.)); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float uIn, uOut, uPr, uFogN, uFogF; uniform vec3 uC1, uC2, uKey, uSun; varying vec3 vL, vW, vCen, vNr; ${NOISE}
+      fragmentShader: `uniform float uIn, uOut, uPr, uFogN, uFogF, uRingMix; uniform vec3 uC1, uC2, uKey, uSun; uniform sampler2D uRingT; varying vec3 vL, vW, vCen, vNr; ${NOISE}
         void main(){ float r = (length(vL.xy) - uIn) / (uOut - uIn);
           float n = vn(vec3(r * 60., 0., 0.)) * .5 + vn(vec3(r * 170., 3., 0.)) * .3 + vn(vec3(r * 9., 9., 0.)) * .2;
           float dens = smoothstep(0., .06, r) * smoothstep(1., .9, r) * (.2 + .8 * n) * (1. - .9 * exp(-pow((r - .62) / .022, 2.)));
+          vec3 rc = mix(uC1, uC2, n * n); vec4 rt = texture2D(uRingT, vec2(clamp(r, 0., 1.), .5));
+          dens = mix(dens, rt.a * 1.6, uRingMix); rc = mix(rc, rt.rgb * 1.15, uRingMix);
           vec3 S = normalize(uSun - vCen), L = normalize(uKey + S * .55), toC = vCen - vW; float tca = dot(toC, L), sh = 1.;
           if (tca > 0.) sh = smoothstep(uPr * uPr * .9, uPr * uPr * 1.06, dot(toC, toC) - tca * tca);
-          vec3 col = mix(uC1, uC2, n * n) * (.35 + .65 * abs(dot(vNr, L))) * (.2 + .8 * sh) * .75;
+          vec3 col = rc * (.35 + .65 * abs(dot(vNr, L))) * (.2 + .8 * sh) * .75;
           float fog = 1. - smoothstep(uFogN, uFogF, length(vW - cameraPosition));
           gl_FragColor = vec4(col, dens * .45 * fog); ${OUT} }` });
 
@@ -442,6 +480,114 @@
       s.w = w; worlds.push(w);
     });
 
+    /* ---------- project themes: what each world is ABOUT, told at planet scale in hologram light, plus a big floating headline figure.
+       A theme lives in a "view frame" vf under the planet body (origin = planet centre, units = body units, +z = towards the stop camera, +x = screen right),
+       so it grows with the hero scale. It is only built and animated near its own stop. ---------- */
+    const smoothK = (a, b, x) => smooth01((x - a) / (b - a));
+    const HOLO_FONT = '"Hanken","Segoe UI",sans-serif';
+    /* text on a canvas, drawn as additive light (no box); redrawn once the page font is ready */
+    function holoSprite(cw, ch, draw) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const paint = () => { const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, cw, ch); draw(x); tex.needsUpdate = true; };
+      paint(); if (document.fonts) document.fonts.load('600 64px Hanken').then(() => document.fonts.ready).then(paint).catch(() => {});
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }));
+      sp.renderOrder = 6; sp.frustumCulled = false; return sp; }
+    const glowText = (x, txt, px, col, glow, blur, X, Y, ls) => { x.font = `600 ${px}px ${HOLO_FONT}`; x.textBaseline = 'alphabetic'; if (ls) x.letterSpacing = ls + 'px';
+      x.shadowColor = glow; x.shadowBlur = blur; x.fillStyle = col; x.fillText(txt, X, Y); x.shadowBlur = 0; if (ls) x.letterSpacing = '0px'; };
+    const wrapLines = (x, txt, px, maxW) => { x.font = `600 ${px}px ${HOLO_FONT}`; const out = []; let line = '';
+      txt.split(' ').forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out; };
+    /* the headline: big figure, its caption, the project's short name small underneath */
+    function headline(s, d) {
+      const st = d.stat; if (!st) return null;
+      const sp = holoSprite(1024, 512, x => {
+        glowText(x, st[0], 230, '#C9E8FF', 'rgba(111,195,255,.9)', 34, 18, 225);
+        const ls = wrapLines(x, st[1], 66, 700); ls.slice(0, 2).forEach((l, i) => glowText(x, l, 66, '#6FC3FF', 'rgba(111,195,255,.6)', 14, 22, 310 + i * 72));
+        glowText(x, String(d.name || '').toUpperCase(), 40, 'rgba(232,236,244,.62)', 'rgba(0,0,0,0)', 0, 24, 310 + Math.min(2, ls.length) * 72 + 12, 6); });
+      sp.center.set(0, .5); s.grp.add(sp); return sp; }
+    const label = (txt) => holoSprite(512, 128, x => { x.textAlign = 'center'; glowText(x, txt, 78, '#C9E8FF', 'rgba(111,195,255,.95)', 22, 256, 92); });
+    /* a point on the planet in the view frame: polar angle th from the top (deg), azimuth ph from the camera side (deg, + = screen right), radius k * r */
+    const onSphere = (r, th, ph, k, out) => (out || new THREE.Vector3()).set(sin(th * D2R) * sin(ph * D2R), cos(th * D2R), sin(th * D2R) * cos(ph * D2R)).multiplyScalar(r * (k || 1));
+    /* tangent frame at a sphere point: x along increasing azimuth, y along decreasing polar angle (up the slope), z = normal */
+    const tangentQ = (n) => { const z = n.clone().normalize(), x = new THREE.Vector3().crossVectors(UP, z); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize();
+      const y = new THREE.Vector3().crossVectors(z, x); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
+    const holoU = () => ({ uT: { value: 0 }, uK: { value: 0 } });
+    const THEME = {
+      /* exam-hall CCTV: two camera satellites sweep scan cones across a grid of exam seats; one seat gets flagged; a ring locks on and it is checked */
+      classroom(w, vf) {
+        const r = w.r, ROWS = mobile ? 4 : 5, COLS = mobile ? 7 : 9, TH0 = 21, DTH = 3.6, DPH = 6.4, N = ROWS * COLS;
+        const cells = [], aC = new Float32Array(N * 3), geo = new THREE.PlaneGeometry(1, 1);
+        geo.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 3));
+        const U = Object.assign(holoU(), { uF0: { value: new THREE.Vector3() }, uF1: { value: new THREE.Vector3() }, uFR: { value: r * .14 }, uFlag: { value: new THREE.Vector3() },
+          uFlagK: { value: 0 }, uChk: { value: 0 }, uIce: { value: new THREE.Color(LIVE) }, uHi: { value: new THREE.Color(GOLD_HI) }, uDeep: { value: new THREE.Color(ICE_DEEP) }, uPearl: { value: new THREE.Color(PALE) } });
+        const seats = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          vertexShader: `attribute vec3 aC; varying vec2 vUv; varying vec3 vC; void main(){ vUv = uv; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+          fragmentShader: `uniform float uK, uT, uFR, uFlagK, uChk; uniform vec3 uF0, uF1, uFlag, uIce, uHi, uDeep, uPearl; varying vec2 vUv; varying vec3 vC;
+            void main(){ vec2 q = abs(vUv - .5) * 2.; float e = max(q.x, q.y), edge = smoothstep(.72, .86, e) * (1. - smoothstep(.95, 1., e)), fill = 1. - smoothstep(.6, .7, e);
+              float sc = max(1. - smoothstep(uFR * .55, uFR, distance(vC, uF0)), 1. - smoothstep(uFR * .55, uFR, distance(vC, uF1)));
+              float fl = 1. - step(.02, distance(vC, uFlag)), pulse = .55 + .45 * sin(uT * 9.);
+              vec3 col = uDeep * edge * .9 + uIce * (edge * 1.4 + fill * .22) * sc;
+              col = mix(col, uHi * (edge * 2.6 + fill * 1.3 * pulse), fl * uFlagK * (1. - uChk));
+              col = mix(col, uPearl * (edge * 2. + fill * .7), fl * uChk);
+              gl_FragColor = vec4(col * uK, 1.); ${OUT} }` }), N);
+        seats.frustumCulled = false; seats.renderOrder = 4;
+        let i = 0; const P = new THREE.Vector3();
+        for (let a = 0; a < ROWS; a++) for (let b = 0; b < COLS; b++, i++) { const th = TH0 + a * DTH, ph = (b - (COLS - 1) / 2) * DPH;
+          onSphere(r, th, ph, 1.012, P); aC.set([P.x, P.y, P.z], i * 3); cells.push(P.clone());
+          dum.position.copy(P); dum.quaternion.copy(tangentQ(P)); dum.scale.set(r * sin(th * D2R) * DPH * D2R * .78, r * DTH * D2R * .62, 1); dum.updateMatrix(); seats.setMatrixAt(i, dum.matrix); }
+        dum.quaternion.identity(); vf.add(seats);
+        /* two camera satellites, flanking the deck, each a hull, a lens and a panel wing (one instanced draw), and a scan cone each (one draw) */
+        const SAT = [onSphere(r, 36, -34, 1.42), onSphere(r, 36, 34, 1.42)];
+        const satM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, metalness: .45, roughness: .4, envMapIntensity: 1.2 }), 8);
+        const PARTS = [[0, 0, 0, .2, .16, .34, 0xD9D6CE], [0, 0, .2, .12, .12, .08, 0x16181C], [0, 0, -.02, .8, .014, .18, 0x3A4152], [0, .1, -.08, .05, .06, .05, LIVE]], c3 = new THREE.Color();
+        for (let k = 0; k < 8; k++) satM.setColorAt(k, c3.set(PARTS[k % 4][6]));
+        satM.frustumCulled = false; vf.add(satM);
+        const coneGeo = new THREE.CylinderGeometry(0, 1, 1, 28, 1, true); coneGeo.translate(0, -.5, 0); coneGeo.rotateX(-PI / 2);
+        const cones = new THREE.InstancedMesh(coneGeo, new THREE.ShaderMaterial({ uniforms: Object.assign({ uIce: U.uIce }, holoU()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+          fragmentShader: `uniform float uK, uT; uniform vec3 uIce; varying vec2 vUv; void main(){ float b = 1. - vUv.y;
+            float I = .05 + .16 * b + .35 * smoothstep(.85, 1., fract(b * 3. - uT * 1.4)) * b; gl_FragColor = vec4(uIce * I * uK, 1.); ${OUT} }` }), 2);
+        cones.frustumCulled = false; cones.renderOrder = 4; vf.add(cones);
+        /* the lock: a ring that closes on the flagged seat, and the two words */
+        const lockM = addMat({ color: new THREE.Color(GOLD_HI), opacity: 0, side: THREE.DoubleSide }), lock = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), lockM); lock.renderOrder = 5; vf.add(lock);
+        const lFlag = label('flag'), lChk = label('checked'); [lFlag, lChk].forEach(l => { l.center.set(.5, 0); l.scale.set(r * .24, r * .06, 1); vf.add(l); });
+        const F = [new THREE.Vector3(), new THREE.Vector3()], mS = new THREE.Matrix4(), mP2 = new THREE.Matrix4(), qI = new THREE.Quaternion(), vO = new THREE.Vector3(), vZ = new THREE.Vector3();
+        const PER = 10, gc = cells[Math.floor(N / 2)];
+        return (t, fade) => {
+          const cyc = Math.floor(t / PER), u = t - cyc * PER, fi = (cyc * 7 + 11) % N, fc = cells[fi];
+          /* beat 1 (0..5.4 s): both footprints sweep the hall; beat 2 (5.4..6.6): they converge on one seat, which is flagged; beat 3 (6.6..): a second check locks on */
+          const go = smoothK(5.0, 6.4, u);
+          for (let k = 0; k < 2; k++) { const ph = (k ? 1 : -1) * 14 * cos(u * .75 + k * 2.1) + (k ? 8 : -8) * sin(u * .31), th = TH0 + 9 + 8 * sin(u * .9 + k * 1.7);
+            onSphere(r, clamp(th, TH0 - 2, TH0 + (ROWS - 1) * DTH + 2), ph, 1.012, F[k]).lerp(fc, go); }
+          U.uF0.value.copy(F[0]); U.uF1.value.copy(F[1]); U.uFlag.value.copy(fc); U.uFlagK.value = smoothK(5.9, 6.3, u) * (1 - smoothK(9.4, 9.9, u)); U.uChk.value = smoothK(7.4, 7.8, u) * (1 - smoothK(9.4, 9.9, u));
+          U.uT.value = t; U.uK.value = fade; cones.material.uniforms.uT.value = t; cones.material.uniforms.uK.value = fade * (1 - .5 * U.uChk.value);
+          for (let k = 0; k < 2; k++) { const S0 = SAT[k]; vO.copy(S0); vO.y += .04 * r * sin(t * .8 + k * 2);
+            dum.position.copy(vO); dum.scale.set(1, 1, 1); dum.lookAt(F[k]); dum.updateMatrix(); mS.copy(dum.matrix);
+            for (let j = 0; j < 4; j++) { const q = PARTS[j]; mP2.compose(vZ.set(q[0] * r * .4, q[1] * r * .4, q[2] * r * .4), qI, vO.set(q[3] * r * .4, q[4] * r * .4, q[5] * r * .4)).premultiply(mS); satM.setMatrixAt(k * 4 + j, mP2); }
+            const L0 = S0.distanceTo(F[k]); dum.scale.set(U.uFR.value * .8, U.uFR.value * .8, L0); dum.position.copy(SAT[k]); dum.position.y += .04 * r * sin(t * .8 + k * 2); dum.lookAt(F[k]); dum.updateMatrix(); cones.setMatrixAt(k, dum.matrix); }
+          satM.instanceMatrix.needsUpdate = true; cones.instanceMatrix.needsUpdate = true;
+          const lk = smoothK(6.4, 7.6, u) * (1 - smoothK(9.4, 9.9, u));
+          lock.position.copy(fc); lock.quaternion.copy(tangentQ(fc)); lock.scale.setScalar(r * lerp(.42, .075, smoothK(6.4, 7.5, u))); lockM.opacity = lk * fade * .9; lockM.color.set(U.uChk.value > .5 ? PALE : GOLD_HI);
+          const up = vO.copy(fc).normalize().multiplyScalar(r * .05).add(fc); up.y += r * .03;
+          lFlag.position.copy(up); lChk.position.copy(up);
+          lFlag.material.opacity = fade * U.uFlagK.value * (1 - smoothK(6.9, 7.3, u)); lChk.material.opacity = fade * U.uChk.value;
+          void gc;
+        };
+      }
+    };
+    const themes = [];
+    stations.forEach((s, si) => { const ds = data.stations[si] || {}, w = s.w;
+      const th = { s, si, w, vf: null, tick: null, head: THEME[s.id] ? headline(s, ds) : null, fade: 0 };   /* sample: headline only where a theme is built */
+      if (w && THEME[s.id]) { th.vf = new THREE.Group(); th.vf.rotation.y = s.a; w.body.add(th.vf); th.tick = THEME[s.id](w, th.vf); }
+      if (th.head || th.tick) themes.push(th); });
+    /* only the station near the camera's position along the route shows and animates its theme */
+    function updateThemes(t, p, ov) {
+      for (let i = 0; i < themes.length; i++) { const th = themes[i], x = Math.abs(p - (th.si + 1)), f = (1 - smoothK(.18, .62, x)) * (1 - ov);
+        th.fade = f; const on = f > .01;
+        if (th.vf) { th.vf.visible = on; if (on) th.tick(t, f); }
+        if (th.head) { th.head.visible = on; if (on) { const s = th.s, a = s.a, sc = portrait ? 1.4 : 1.6;
+          if (portrait) th.head.position.set(-cos(a) * 1.05, s.top + .55, sin(a) * 1.05); else th.head.position.set(cos(a) * 1.5, 1.95, -sin(a) * 1.5);
+          th.head.scale.set(sc, sc / 2, 1); th.head.material.opacity = f; } } } }
+
     /* atmospheres: one instanced back-face shell per world (and the twin); colour per instance = the world's air, plus the station's accent when in focus */
     const NA = worlds.length + 1, atmRatio = new Float32Array(NA), atmGeo = new THREE.SphereGeometry(1, 48, 32);
     atmGeo.setAttribute('aRatio', new THREE.InstancedBufferAttribute(atmRatio, 1));
@@ -460,12 +606,14 @@
     atm.setColorAt(NA - 1, new THREE.Color(0)); atmRatio[NA - 1] = 1 / 1.1;
 
     /* ---------- the star: a white-hot surface with granulation and limb darkening, a soft white corona ---------- */
-    const starMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, { uDeep: { value: new THREE.Color(STAR_DEEP) } }), vertexShader: VS_W,
-      fragmentShader: `uniform float uTime; uniform vec3 uDeep, uGold, uGoldHi; varying vec3 vP, vN, vW; ${NOISE}
-        void main(){ vec3 p = normalize(vP), r = rotY(p, uTime * .02); float t = uTime;
+    const starMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, { uDeep: { value: new THREE.Color(STAR_DEEP) }, uMap: { value: null }, uMix: { value: 0 } }), vertexShader: VS_W, extensions: { derivatives: true },
+      fragmentShader: `uniform float uTime, uMix; uniform vec3 uDeep, uGold, uGoldHi; uniform sampler2D uMap; varying vec3 vP, vN, vW; ${NOISE} ${EQ}
+        void main(){ vec3 p = normalize(vP), r = rotY(p, uTime * .02); float t = uTime; vec2 uv0 = eqUV(r), gx = eqW(dFdx(uv0)), gy = eqW(dFdy(uv0));
           float g = fbm(r * 4.5 + vec3(0., t * .04, 0.)), f2 = fbm3(r * 14. + vec3(t * .06)); vec3 v = vor(r * 26. + vec3(t * .05)); float gran = smoothstep(0., .3, v.y - v.x);
           float spots = smoothstep(.8, .86, fbm3(r * 3.5 + 11.)), mu = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.), limb = .4 + .6 * pow(mu, .45);
           float I = (.6 + .4 * g) * (.88 + .12 * gran) * (.85 + .25 * f2) * (1. - .35 * spots);
+          if (uMix > 0.) { vec3 sm = TG(uMap, uv0, gx, gy).rgb; float sl = dot(sm, vec3(.2126, .7152, .0722));   /* the map's brightness only: the colour stays white-hot */
+            I = mix(I, clamp(.22 + .8 * pow(sl, .6), 0., 1.1) * (.88 + .12 * gran), uMix); }
           float il = I * limb; vec3 col = mix(uDeep, uGold, smoothstep(.15, .55, il)); col = mix(col, uGoldHi, smoothstep(.5, .85, il));
           gl_FragColor = vec4(col * (.35 + 1.1 * il), 1.); ${OUT} }` });
     const star = new THREE.Mesh(new THREE.SphereGeometry(SUN_R, 64, 48), starMat); scene.add(star);
@@ -480,6 +628,53 @@
           I *= smoothstep(uK, uK * .55, r) * smoothstep(.85, 1., r);
           gl_FragColor = vec4(mix(uGold, uGoldHi, exp(-o * 3.)) * I * .2, 1.); ${OUT} }` }));
     corona.renderOrder = 1; scene.add(corona);
+
+    /* ---------- surface maps (Solar System Scope, CC BY 4.0): each world takes one map as albedo, graded so the set reads as many alien worlds, not our own system.
+       The procedural surface shows first; a map fades in over 0.6 s when it arrives, and a failed or blocked load just keeps the procedural look.
+       id: [map, hue (rad), saturation, contrast, tint, keep recipe structure (uOver), extras] ---------- */
+    const TEXDIR = 'vendor/textures/';
+    const MAPS = {
+      classroom: ['jupiter', -2.1, .42, 1.05, [1.05, 1, 1.12], .45],                               /* violet-grey storm giant */
+      callai: ['neptune', -.75, .75, 1.1, [.55, .8, .78], 0, { cloud: 'earth_clouds', ck: .85, csp: .004, pl: .9, pc: 0 }],   /* teal ocean, real weather */
+      voicekb: ['ceres_fictional', .3, 1.25, 1.1, [1.05, 1, .88], .25, { pc: .55 }],                /* pale olive-sand twin */
+      eyeside: ['eris_fictional', 0, .6, 1.15, [.95, 1.02, 1.1], .5],                              /* blue-white ice */
+      finrag: ['saturn', -.12, .85, 1.12, [1, .98, .95], 0, { ring: 'saturn_ring', vc: .4 }],             /* ringed giant */
+      focusguard: ['moon', 0, 0, 1.2, [.55, .6, .7], 1],                                           /* graphite machined world */
+      vektor: ['mars', .32, .5, .95, [1.3, 1.16, .92], .6],                                     /* ochre twin-sun desert */
+      jobhunter: ['makemake_fictional', 1.55, .6, 1.15, [.42, .5, .4], .3, { pc: .6 }],           /* moss-green forest moon */
+      renewal: ['venus_atmosphere', -.08, 1.05, 1.3, [1, .84, .6], 0],                            /* amber cloud world */
+      camview: ['mercury', 0, 1, 1.25, [1.05, .6, .42], 0],                                        /* rust-red cratered world */
+      cardcheck: ['haumea_fictional', 0, .2, 1.1, [.6, .7, .86], .8],                             /* blue-grey crystal */
+      decks: ['venus_surface', 0, .25, 1.4, [.17, .14, .13], .7],                                   /* basalt crust over lava */
+      hire: ['earth_daymap', -.5, .8, 1.05, [1, 1, 1], 0, { night: 'earth_nightmap', water: 1, pc: .85 }]   /* the destination, lights on its night side */
+    };
+    const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const texLoader = new THREE.TextureLoader();
+    const tainted = img => { if (location.protocol !== 'file:') return false;   /* a file:// image WebGL may refuse: test it on a 1 px canvas first */
+      try { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); return false; } catch (e) { return true; } };
+    const loadTex = (name, ext) => new Promise(res => {
+      texLoader.load(TEXDIR + name + (ext || '.jpg'), tx => {
+        if (tainted(tx.image)) { tx.dispose(); return res(null); }
+        tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter;
+        tx.wrapS = ext ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.needsUpdate = true; res(tx);
+      }, undefined, () => res(null));
+    });
+    const fadeIn = (u, to) => { const t0 = performance.now(); const step = () => { const k = clamp((performance.now() - t0) / 600, 0, 1); u.value = to * k * k * (3 - 2 * k); if (k < 1) requestAnimationFrame(step); }; step(); };
+    const mapJob = id => {
+      if (id === core.id) return loadTex('sun').then(tx => { if (tx) { starMat.uniforms.uMap.value = tx; fadeIn(starMat.uniforms.uMix, 1); } });
+      const w = byId[id] && byId[id].w, M = MAPS[id]; if (!w || !M) return Promise.resolve();
+      const u = w.mats[0].uniforms, x = M[6] || {};
+      u.uHue.value = M[1]; u.uSat.value = M[2]; u.uCon.value = M[3]; u.uTint.value.set(M[4][0], M[4][1], M[4][2]); u.uOver.value = M[5];
+      u.uVC.value = x.vc || .5; u.uPC.value = x.pc || 0; u.uPL.value = x.pl || 0; u.uWater.value = x.water || 0; u.uCloudSp.value = x.csp || 0;
+      const jobs = [loadTex(M[0]).then(tx => { if (tx) { u.uMap.value = tx; fadeIn(u.uMix, 1); } })];
+      if (x.cloud) jobs.push(loadTex(x.cloud).then(tx => { if (tx) { u.uCloudT.value = tx; fadeIn(u.uCloudK, x.ck || 1); } }));
+      if (x.night) jobs.push(loadTex(x.night).then(tx => { if (tx) { u.uNightT.value = tx; fadeIn(u.uNightK, 1); } }));
+      if (x.ring) jobs.push(loadTex(x.ring, '.png').then(tx => { if (tx) { SU.uRingT.value = tx; fadeIn(SU.uRingMix, 1); } }));
+      return Promise.all(jobs);
+    };
+    { const order = stations.map(s => s.id), first = order.slice(0, 5);   /* the first stops first, the rest once those have settled */
+      const later = () => order.slice(5).reduce((pr, id) => pr.then(() => mapJob(id)), Promise.resolve());
+      Promise.all(first.map(mapJob)).then(later, later); }
     const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(STAR_MID).multiplyScalar(.05), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     sunGlow.renderOrder = 1; scene.add(sunGlow);
     /* anamorphic flare: a thin horizontal streak through the star */
@@ -1071,6 +1266,7 @@
           m.me.position.set(x * cos(m.node) + z * sin(m.node), y, -x * sin(m.node) + z * cos(m.node)); m.me.rotation.y = wt * .2; }
         for (let pi = 0; pi < w.pulses.length; pi++) { const k = (wt * .22 + pi * .5) % 1, pr = w.pulses[pi]; pr.scale.setScalar(w.r * (1.12 + 1. * k)); pr.material.opacity = (1 - k) * (1 - k) * .5 * dim; }
       });
+      updateThemes(wt, clamp(state.p, 0, NS), ovOf());
       rimBand.instanceColor.needsUpdate = true; leds.instanceColor.needsUpdate = true; atm.instanceColor.needsUpdate = true;
       oGeo.attributes.color.needsUpdate = true;
 
