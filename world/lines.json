@@ -1,0 +1,92 @@
+[
+ {
+  "scene": "hero",
+  "beat": 1,
+  "text": "I build AI systems that check their own work."
+ },
+ {
+  "scene": "watch",
+  "beat": 1,
+  "text": "24 cameras, 8 centres, 4 GPUs. Live on exam day."
+ },
+ {
+  "scene": "watch",
+  "beat": 2,
+  "text": "It reads body pose alone. No labelled cheating data."
+ },
+ {
+  "scene": "watch",
+  "beat": 3,
+  "text": "A vision-language model then checks every flag."
+ },
+ {
+  "scene": "watch",
+  "beat": 4,
+  "text": "7 of 14 confirmed cheating moments found."
+ },
+ {
+  "scene": "listen",
+  "beat": 1,
+  "text": "A Hindi helpline call becomes text."
+ },
+ {
+  "scene": "listen",
+  "beat": 2,
+  "text": "Words, then a category."
+ },
+ {
+  "scene": "listen",
+  "beat": 3,
+  "text": "A score and a summary, about ₹0.13 a call."
+ },
+ {
+  "scene": "voice",
+  "beat": 1,
+  "text": "A caller asks. The bot never composes facts."
+ },
+ {
+  "scene": "voice",
+  "beat": 2,
+  "text": "Search puts the right row in the top 5 for 53 of 60."
+ },
+ {
+  "scene": "voice",
+  "beat": 3,
+  "text": "Two judges must pick the same row."
+ },
+ {
+  "scene": "how",
+  "beat": 1,
+  "text": "A planner splits the job."
+ },
+ {
+  "scene": "how",
+  "beat": 2,
+  "text": "Workers run in parallel."
+ },
+ {
+  "scene": "how",
+  "beat": 3,
+  "text": "A second, independent model checks each result, and only what passes is merged."
+ },
+ {
+  "scene": "work",
+  "beat": 1,
+  "text": "Nine more projects."
+ },
+ {
+  "scene": "work",
+  "beat": 2,
+  "text": "Open any card for figures, stack and links."
+ },
+ {
+  "scene": "hire",
+  "beat": 1,
+  "text": "Tell me what you need."
+ },
+ {
+  "scene": "hire",
+  "beat": 2,
+  "text": "I reply with a plan and a quote."
+ }
+]
