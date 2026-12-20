@@ -26,13 +26,26 @@ button{cursor:pointer}#snd,#next,#prev{position:fixed;background:#0007;color:#f3
 @media (pointer:coarse){#ring,#tip{display:none}html,body{cursor:auto}}
 @media (max-width:760px){#dots,#hint{display:none}#dock{left:8px;right:8px;bottom:10px;max-width:none}#next{right:10px;bottom:66px}#prev{right:auto;left:10px;bottom:66px}#card{left:10px;right:10px;max-width:none;bottom:112px;font-size:15px;padding:11px 14px}#cta{left:10px;bottom:auto;top:104px;flex-wrap:wrap}
  #chip{left:10px;top:12px;max-width:calc(100vw - 120px)}#chip b{font-size:16px;max-width:none}#snd{right:10px;top:12px}#panel{left:10px;right:10px;width:auto;top:96px;max-height:56vh}}
+#mbar,#sheet,#shade{display:none}
+@media (max-width:760px){#dock,#next,#prev{display:none!important}#hint{display:block;bottom:auto;top:50%;left:50%;width:max-content;max-width:86vw;text-align:center;background:#14121ccc;padding:9px 16px;border-radius:18px;font-size:11.5px;line-height:1.7}
+ #mbar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));height:54px;gap:8px;align-items:stretch}
+ #mbar button{background:#14121cd9;color:#f3efe6;border:1px solid #fff3;border-radius:27px;font:inherit;backdrop-filter:blur(8px)}#mbar button:active{background:#f6f0e2;color:#22202b}
+ #mprev,#mnext{flex:none;width:62px;font-size:26px;line-height:1}#mnext{background:#f6f0e2!important;color:#22202b!important}#mprev:disabled,#mnext:disabled{opacity:.3}
+ #mmenu{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;text-align:left}#mmenu svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+ #mmenu b{flex:1;min-width:0;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mmenu small{flex:none;opacity:.6;font-size:12px}
+ #card{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ #shade{display:block;position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .3s}#shade.on{opacity:1;pointer-events:auto}
+ #sheet{display:block;position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:#f6f0e2;color:#22202b;border-radius:20px 20px 0 0;padding:10px 14px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}#sheet.on{transform:none}
+ #sheet i.grab{display:block;width:44px;height:4px;border-radius:2px;background:#22202b33;margin:0 auto 10px}#sheet h4{margin:0 4px 8px;font-size:13px;letter-spacing:.08em;opacity:.6;font-weight:600}
+ #sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sgrid a{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;border-radius:14px;background:#22202b0d;font-size:14.5px;font-weight:600}#sgrid a.on{background:#22202b;color:#f6f0e2}
+ #sgrid a svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
 #fps{position:fixed;right:8px;bottom:4px;font-size:11px;opacity:.4;display:none}
 </style>
-<div id=fade></div><div id=card></div><div id=dots></div><button id=snd>Sound off</button><button id=next>Next</button><div id=hint></div><div id=ring></div><div id=pulse style="display:none"></div><div id=fps></div><div id=chip><b></b><button id=det>Details</button><span id=lnk style='display:contents'></span></div><nav id=dock aria-label=Projects></nav><div id=tip></div><button id=prev>Back</button><div id=panel></div><div id=cta></div>
+<div id=fade></div><div id=card></div><div id=dots></div><button id=snd>Sound off</button><button id=next>Next</button><div id=hint></div><div id=ring></div><div id=pulse style="display:none"></div><div id=fps></div><div id=chip><b></b><button id=det>Details</button><span id=lnk style='display:contents'></span></div><nav id=dock aria-label=Projects></nav><div id=tip></div><button id=prev>Back</button><div id=mbar><button id=mprev aria-label=Back>&#8249;</button><button id=mmenu aria-label='All projects'><svg viewBox='0 0 24 24'><path d='M4 7h16M4 12h16M4 17h16'/></svg><b></b><small></small></button><button id=mnext aria-label=Next>&#8250;</button></div><div id=shade></div><div id=sheet><i class=grab></i><h4>GO TO</h4><div id=sgrid></div></div><div id=panel></div><div id=cta></div>
 <script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.module.js"}}</script>
 <script type=module>
 import * as T from 'three';
-const VER='1797773529',Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const VER='1797773875',Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 // One stop per narration beat. sh = the sharp picture on its depth surface, s = the soft 3D scene kept behind it to fill gaps when you lean,
 // v/p = acting video and its patch, solo = the video is the whole frame, fx = what the mouse does here.
 const STOPS=[
@@ -52,7 +65,7 @@ const STOPS=[
  {sh:'sh_how_work',near:1.56,line:'how-2'},
  {sh:'sh_how_check',near:.88,line:'how-3'},
  {s:'p_p_camview',sh:'sh_p_camview',v:'camview_act',p:'camview_patch',line:'work-1'},
- {s:'vektor_base',sh:'sh_vektor_base',fx:'build'},
+ {s:'vektor_base',sh:'sh_vektor_base',fx:'build',lx:.35},
  {sh:'sh_p_cardcheck',near:.95,line:'work-2'},{sh:'sh_p_eyeside',near:.85},{sh:'sh_p_focusguard',near:.55},{sh:'sh_p_finrag',near:.72},{sh:'sh_p_jobhunter',near:.87},{sh:'sh_p_renewals',near:.94},{sh:'sh_p_decks',near:.7},
  {s:'finale_one',sh:'sh_finale_one',v:'finale_act',p:'finale_patch',line:'hire-1'},
  {s:'finale_one',sh:'sh_finale_one',v:'finale_act',p:'finale_patch',line:'hire-2'},
@@ -121,7 +134,7 @@ const esc=t=>String(t).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 function facts(st,i){$('lnk').innerHTML='';const f=FACTS[PID[st.sh]||(st.v=='hallwide_act'?'classroom':'')];$('panel').classList.remove('on');$('chip').classList.toggle('on',!!f);$('cta').classList.toggle('on',i>=STOPS.length-2);if(!f)return;$('chip').firstChild.textContent=f.title;$('lnk').innerHTML=(f.links||[]).map(l=>'<a target=_blank rel=noopener href="'+esc(l[1])+'">'+(/github\.com/.test(l[1])?IC.code:IC.open)+esc(l[0])+'</a>').join('');
   $('panel').innerHTML='<h3>'+esc(f.title)+'</h3><p>'+esc(f.line)+'</p>'+(f.facts?'<ul>'+f.facts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(f.stack?'<small>'+esc(f.stack)+'</small>':'')+(f.note?'<small>'+esc(f.note)+'</small>':'')+(f.links?f.links.map(l=>'<a target=_blank rel=noopener href="'+esc(l[1])+'">'+esc(l[0])+'</a>').join(''):'')}
 $('det').onclick=()=>$('panel').classList.toggle('on');
-let hov=false;
+let hov=false;const HINT0=COARSE?'SWIPE UP FOR NEXT<br>DRAG SIDEWAYS TO LOOK AROUND':'SCROLL · OR PICK A PROJECT BELOW';
 // ---- the dock: one drawn button per project, bottom left; a click travels straight there
 const I=d=>'<svg viewBox="0 0 24 24">'+d+'</svg>',IC={open:I('<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>'),code:I('<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>')};
 const DOCK=[['Start','sh_title','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],0,
@@ -141,7 +154,9 @@ const DOCK=[['Start','sh_title','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],0,
  ['Hire me','sh_finale_one','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>']];
 DOCK.forEach(d=>{if(!d){const x=document.createElement('i');x.className='sep';$('dock').appendChild(x);return}const a=document.createElement('a');a.innerHTML=I(d[2]);a.setAttribute('aria-label',d[0]);d[3]=STOPS.findIndex(st=>key(st)==d[1]);d[4]=a;
   a.onclick=()=>{P=d[3]+.02;lock=0};a.onmouseenter=()=>{const r=a.getBoundingClientRect(),t=$('tip');t.textContent=d[0];t.style.left=Math.max(60,r.left+r.width/2)+'px';t.style.opacity=1;hov=true};a.onmouseleave=()=>{$('tip').style.opacity=0;hov=false};$('dock').appendChild(a)});
-function dock(i){let on=null;DOCK.forEach(d=>{if(d&&d[3]<=i)on=d});DOCK.forEach(d=>{if(d)d[4].classList.toggle('on',d==on)});if(on&&$('dock').scrollWidth>$('dock').clientWidth)on[4].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
+DOCK.forEach(d=>{if(!d)return;const a=document.createElement('a');a.innerHTML=I(d[2])+'<span>'+d[0]+'</span>';d[5]=a;a.onclick=()=>{sheet(false);P=d[3]+.02;lock=0};$('sgrid').appendChild(a)});
+const sheet=on=>{$('sheet').classList.toggle('on',on);$('shade').classList.toggle('on',on)};$('mmenu').onclick=()=>sheet(!$('sheet').classList.contains('on'));$('shade').onclick=()=>sheet(false);$('mprev').onclick=()=>go(-1);$('mnext').onclick=()=>go(1);
+function dock(i){$('mprev').disabled=i==0;$('mnext').disabled=i==STOPS.length-1;let on=null;DOCK.forEach(d=>{if(d&&d[3]<=i)on=d});DOCK.forEach(d=>{if(d){d[4].classList.toggle('on',d==on);d[5].classList.toggle('on',d==on)}});if(on){$('mmenu').children[1].textContent=on[0];$('mmenu').children[2].textContent=(i+1)+' / '+STOPS.length}if(on&&$('dock').scrollWidth>$('dock').clientWidth)on[4].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
 // ---- sound: one soft music track, narration on top; silent until the visitor turns it on
 let sound=false,voice=null,bed=null;
 let pv=null,pvId=null;const pidOf=st=>st?(PID[st.sh]||(st.v=='hallwide_act'?'classroom':'')):'';
@@ -166,18 +181,18 @@ function show(i){const st=STOPS[i];for(const n in M)M[n].m.visible=false;for(con
   skel.forEach(k=>{k.visible=st.fx=='skel';k.userData.on=0;k.material.uniforms.rev.value=0});resetBuild(st.fx=='build');hot=false;hintAt=null;
   const n=st.near||NEAR[st.nk||st.s]||1.2;zmax=Math.min(.6,n*.28);lean=Math.min(1,n/2.2)*(st.solo?.45:1);cur=i;lp=0;shownKey=key(st);
   [...$('dots').children].forEach((d,k)=>d.classList.toggle('on',k==i));$('next').style.display=i==STOPS.length-1?'none':'';$('prev').style.display=i==0?'none':'';
-  facts(st,i);dock(i);if(i>0)$('hint').style.opacity=0;t0=performance.now()/1000;dragged=false;const txt=st.line&&LINES[st.line];$('card').classList.remove('on');setTimeout(()=>{if(cur==i&&txt){$('card').textContent=txt;$('card').classList.add('on')}},450);proj(pidOf(st));say(st.line);
+  facts(st,i);dock(i);{const h=$('hint'),m=st.fx=='build'?(COARSE?'DRAG YOUR FINGER OVER THE PLOT':'MOVE THE MOUSE OVER THE PLOT'):st.fx=='skel'?(COARSE?'TOUCH A STUDENT':'POINT AT A STUDENT'):i==0?HINT0:'';h.innerHTML=m;h.style.opacity=m?.9:0;clearTimeout(h.t);if(m)h.t=setTimeout(()=>h.style.opacity=0,i==0?9000:5000)}t0=performance.now()/1000;dragged=false;const txt=st.line&&LINES[st.line];$('card').classList.remove('on');setTimeout(()=>{if(cur==i&&txt){$('card').textContent=txt;$('card').classList.add('on')}},450);proj(pidOf(st));say(st.line);
   setTimeout(()=>{if(cur!=i)return;const nx=STOPS[i+1];if(nx)prep(nx);const keep=[st,nx,STOPS[i-1]].filter(Boolean);                                     // free what is two stops away
     for(const n in M)if(!keep.some(k=>k.s==n&&!k.solo)){world.remove(M[n].m);M[n].m.dispose&&M[n].m.dispose();delete M[n]}
     for(const n in SH)if(!keep.some(k=>k.sh==n)&&SH[n].mesh){world.remove(SH[n].mesh);SH[n].mesh.geometry.dispose();SH[n].mesh.material.uniforms.map.value.dispose();delete SH[n]}},1800)}
 function enter(i){const st=STOPS[i];busy=true;prep(st);const same=cur>=0&&shownKey==key(st);
   if(same){const w=()=>{if(!ready(st))return setTimeout(w,60);show(i);busy=false;lock=performance.now()+500};w();return}
   const d=TDIR[i%TDIR.length],sg=i<cur?-1:1;td=cur<0?[0,0,1]:[d[0]*sg,d[1]*sg,d[2]];trav=cur<0?1:.001;travT=1;const w=()=>{if(trav<1||!ready(st))return setTimeout(w,50);show(i);travT=0;busy=false;lock=performance.now()+900};w()}
-addEventListener('wheel',e=>{$('hint').style.opacity=0;if(busy||performance.now()<lock)return;if(e.target.closest&&e.target.closest('#panel,#dock'))return;const d=Math.max(-1,Math.min(1,e.deltaY/100))*.26;let n=P+d;if(n>=cur+1)n=cur+1.02;else if(n<cur)n=cur-.02;P=Math.max(0,Math.min(STOPS.length-.01,n))},{passive:true});
+addEventListener('wheel',e=>{if(busy||performance.now()<lock)return;if(e.target.closest&&e.target.closest('#panel,#dock'))return;const d=Math.max(-1,Math.min(1,e.deltaY/100))*.26;let n=P+d;if(n>=cur+1)n=cur+1.02;else if(n<cur)n=cur-.02;P=Math.max(0,Math.min(STOPS.length-.01,n))},{passive:true});
 $('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);addEventListener('keydown',e=>{if(['ArrowDown','ArrowRight',' ','PageDown'].includes(e.key))go(1);if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))go(-1);if(e.key=='Escape')$('panel').classList.remove('on')});
-let tch=null;addEventListener('touchstart',e=>{const t=e.touches[0];tch={x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,ui:!!e.target.closest('#panel,#dock,button,a')};if(!tch.ui){mxp=t.clientX;myp=t.clientY}},{passive:true});
-addEventListener('touchmove',e=>{const t=e.touches[0];if(!tch||tch.ui)return;look=Math.max(-1,Math.min(1,look+(t.clientX-tch.x)/innerWidth*1.8));dragged=true;tch.x=t.clientX;tch.y=t.clientY;mxp=t.clientX;myp=t.clientY},{passive:true});
-addEventListener('touchend',()=>{if(!tch)return;const dx=tch.x-tch.x0,dy=tch.y-tch.y0,ui=tch.ui;tch=null;if(!ui&&Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.3)go(dy<0?1:-1)});
+let tch=null;addEventListener('touchstart',e=>{const t=e.touches[0];tch={x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,ui:!!e.target.closest('#panel,#dock,#sheet,#shade,#mbar,button,a'),fx:cur>=0&&!!STOPS[cur].fx};if(!tch.ui){mxp=t.clientX;myp=t.clientY}},{passive:true});
+addEventListener('touchmove',e=>{const t=e.touches[0];if(!tch||tch.ui)return;if(!tch.fx){look=Math.max(-1,Math.min(1,look+(t.clientX-tch.x)/innerWidth*1.8));dragged=true}tch.x=t.clientX;tch.y=t.clientY;mxp=t.clientX;myp=t.clientY},{passive:true});
+addEventListener('touchend',()=>{if(!tch)return;const dx=tch.x-tch.x0,dy=tch.y-tch.y0,ui=tch.ui||tch.fx;tch=null;if(!ui&&Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.3)go(dy<0?1:-1)});
 addEventListener('pointerdown',()=>{if(act)act.v.play().catch(()=>{})});
 let tx=0,ty=0,mx=0,my=0,z=0,rx=0,ry=0;const JV=new T.Vector3();
 addEventListener('mousemove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;mxp=e.clientX;myp=e.clientY});
@@ -188,7 +203,7 @@ const ez=x=>x*x*(3-2*x);
 R.setAnimationLoop(t=>{const s=t/1000,dt=Math.min(.05,(t-fl)/1000);const want=Math.floor(P);if(!busy&&want!=cur)enter(want);
   trav+=((travT>trav?1:-1)*dt/(travT?0.55:0.9));trav=Math.max(0,Math.min(1,trav));$('fade').style.opacity=Math.pow(trav,1.6);
   const st=cur>=0?STOPS[cur]:null,loc=cur<0?0:Math.max(0,Math.min(1,P-cur));lp+=(loc-lp)*.07;mx+=(tx-mx)*.05;my+=(ty-my)*.05;const mv=MOVES[(st&&st.mv!=null?st.mv:Math.max(0,cur))%MOVES.length],pp=Math.min(1,ez(Math.min(1,Math.max(0,(s-t0)/11)))*.55+lp*.6),L=a=>a?a[0]+(a[1]-a[0])*pp:0,snap=trav>.92?1:.05;
-  let zt=L(mv.z);if(st&&st.solo)zt=.5+zt*.4;z+=(zt*zmax-z)*(snap==1?1:.06);cx+=(L(mv.x)*.055*lean-cx)*snap;cy+=(L(mv.y)*.03*lean-cy)*snap;if(!dragged&&yawMax>.05)look=Math.sin(s*.2)*.6;lookS+=(look-lookS)*.08;
+  let zt=L(mv.z);if(st&&st.solo)zt=.5+zt*.4;z+=(zt*zmax-z)*(snap==1?1:.06);cx+=(L(mv.x)*.055*lean-cx)*snap;cy+=(L(mv.y)*.03*lean-cy)*snap;if(!dragged&&yawMax>.05)look=(st&&st.lx||0)+Math.sin(s*.2)*(st&&st.fx?.28:.6);lookS+=(look-lookS)*.08;
   if(st&&st.fx=='skel'&&act&&TR){pose(act.v);let near=false,first=null;skel.forEach((o,pi)=>{const J=TR[pi].fr[Math.max(0,o.userData.f)],j=J&&(J[5]||J[6]||J[0]);
       if(j){JV.set(j[0],j[1],j[2]);const q=scr(JV),d=Math.hypot(q[0]-mxp,q[1]-myp);if(d<innerWidth*.06)o.userData.on=1;if(!o.userData.on){if(d<innerWidth*.1)near=true;if(!first)first=q}}
       const a=.05+.75*o.userData.i/o.userData.n,w=Math.max(o.userData.on,Math.max(0,Math.min(1,(lp-a)/.14))),u=o.material.uniforms.rev;u.value+=(w-u.value)*.06});hot=near;hintAt=skel.some(o=>o.userData.on)||lp>.1?null:first}
@@ -198,5 +213,5 @@ R.setAnimationLoop(t=>{const s=t/1000,dt=Math.min(.05,(t-fl)/1000);const want=Ma
   cam.position.set(mx*.1*k+cx+Math.sin(s*.4)*.012+td[0]*e*.3,-my*.08*k+cy+Math.cos(s*.3)*.008+td[1]*e*.16,-z-td[2]*e*.55*zmax*1.6);cam.rotation.set(my*.02+td[1]*e*.06,-mx*.035+lookS*yawMax-td[0]*e*.1,0,'YXZ');R.render(sc,cam);
   const dtf=t-fl;fa+=dtf;fl=t;fw=Math.max(fw,dtf);if(++fn==30){const f=30000/fa;$('fps').textContent=f.toFixed(0)+' fps';fa=0;fn=0;if(!busy&&t>lock+1500){if(f<42&&PR>.56){if(++slow>=2){PR=Math.max(.55,PR-.15);R.setPixelRatio(PR);size();slow=0}}else slow=0}}
   if(LOCAL&&t-ft>5000){ft=t;fetch('http://127.0.0.1:8766/j2 stop='+cur+' fps='+$('fps').textContent+' worst_ms='+fw.toFixed(0)+' pr='+PR.toFixed(2)+' size='+innerWidth+'x'+innerHeight,{mode:'no-cors'}).catch(()=>{});fw=0}});
-if(LOCAL||Q.get('fps'))$('fps').style.display='block';$('hint').textContent=COARSE?'SWIPE UP · DRAG TO LOOK AROUND':'SCROLL · OR PICK A PROJECT BELOW';enter(0);
+if(LOCAL||Q.get('fps'))$('fps').style.display='block';enter(0);
 </script>
