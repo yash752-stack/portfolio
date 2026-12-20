@@ -45,7 +45,7 @@ button{cursor:pointer}#snd,#next,#prev{position:fixed;background:#0007;color:#f3
 <script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.module.js"}}</script>
 <script type=module>
 import * as T from 'three';
-const VER='1797773875',Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const VER='1797774131',Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 // One stop per narration beat. sh = the sharp picture on its depth surface, s = the soft 3D scene kept behind it to fill gaps when you lean,
 // v/p = acting video and its patch, solo = the video is the whole frame, fx = what the mouse does here.
 const STOPS=[
@@ -160,12 +160,15 @@ function dock(i){$('mprev').disabled=i==0;$('mnext').disabled=i==STOPS.length-1;
 // ---- sound: one soft music track, narration on top; silent until the visitor turns it on
 let sound=false,voice=null,bed=null;
 let pv=null,pvId=null;const pidOf=st=>st?(PID[st.sh]||(st.v=='hallwide_act'?'classroom':'')):'';
-function proj(id){if(pvId==id&&(pv||!sound))return;if(pv)pv.pause();pv=null;pvId=id;if(!id||!sound)return;const a=new Audio('audio/p-'+id+'.mp3?v='+VER);a.volume=.95;a.onended=()=>setTimeout(()=>{if(pv==a&&sound&&!(voice&&!voice.paused&&!voice.ended))a.play().catch(()=>{})},3500);pv=a}
-function say(id){if(voice){const o=voice;o.onended=null;let k=0;const f=setInterval(()=>{o.volume=Math.max(0,o.volume-.1);if(++k>9){o.pause();clearInterval(f)}},30);voice=null}
-  if(sound&&id){if(pv)pv.pause();voice=new Audio('audio/'+id+'.mp3');voice.onended=()=>setTimeout(()=>{if(pv&&sound)pv.play().catch(()=>{})},700);voice.play().catch(()=>{if(pv)pv.play().catch(()=>{})})}else if(sound&&pv&&pv.paused)pv.play().catch(()=>{})}
+const hush=a=>{if(!a)return;a.onended=null;let k=0;const f=setInterval(()=>{a.volume=Math.max(0,a.volume-.1);if(++k>9){a.pause();clearInterval(f)}},35)},talking=a=>a&&!a.paused&&!a.ended;
+// The long clip of a project is never cut mid-sentence: it plays through while the visitor moves between that project's stops, and fades out only when they leave the project.
+function proj(id){if(pvId==id&&(pv||!sound))return;hush(pv);pv=null;pvId=id;if(!id||!sound)return;const a=new Audio('audio/p-'+id+'.mp3?v='+VER);a.volume=.95;a.onended=()=>setTimeout(()=>{if(pv==a&&sound&&!talking(voice))a.play().catch(()=>{})},5000);pv=a}
+function say(id){if(talking(pv))return;hush(voice);voice=null;const then=()=>setTimeout(()=>{if(pv&&sound&&!talking(voice))pv.play().catch(()=>{})},650);
+  if(sound&&id){const v=new Audio('audio/'+id+'.mp3');voice=v;v.onended=()=>{if(voice==v)then()};setTimeout(()=>{if(voice==v)v.play().catch(then)},350)}else if(sound&&pv)then()}
+function leave(st){if(pidOf(st)!=pvId){hush(pv);pv=null;pvId=null}hush(voice);voice=null}
 function music(){if(!sound){if(bed)bed.pause();return}if(!bed){bed=new Audio('audio/music-'+(Q.get('m')||'a')+'.mp3');bed.loop=true;bed.volume=0}bed.play().catch(()=>{})}
 setInterval(()=>{if(!bed||!sound)return;const sp=(voice&&!voice.paused&&!voice.ended)||(pv&&!pv.paused&&!pv.ended);bed.volume+=((sp?.07:.17)-bed.volume)*.12},60);
-$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';music();if(!sound&&pv)pv.pause();if(sound&&cur>=0){pvId=null;proj(pidOf(STOPS[cur]))}say(sound&&cur>=0?STOPS[cur].line:null)};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';music();if(!sound){hush(pv);pv=null;pvId=null;hush(voice);voice=null}if(sound&&cur>=0){pvId=null;proj(pidOf(STOPS[cur]))}say(sound&&cur>=0?STOPS[cur].line:null)};
 // ---- moving through the stops: the camera pushes into the picture, the next world opens as it pulls back
 let cur=-1,P=0,lp=0,busy=false,lock=0,act=null,trav=0,travT=0,shownKey=null,zmax=.3,lean=.5,t0=0,td=[0,0,1],look=0,lookS=0,dragged=false,yawMax=0,cx=0,cy=0;
 // every stop has its own camera path (it plays slowly by itself, scrolling pushes it further) and every journey between stops its own direction
@@ -185,7 +188,7 @@ function show(i){const st=STOPS[i];for(const n in M)M[n].m.visible=false;for(con
   setTimeout(()=>{if(cur!=i)return;const nx=STOPS[i+1];if(nx)prep(nx);const keep=[st,nx,STOPS[i-1]].filter(Boolean);                                     // free what is two stops away
     for(const n in M)if(!keep.some(k=>k.s==n&&!k.solo)){world.remove(M[n].m);M[n].m.dispose&&M[n].m.dispose();delete M[n]}
     for(const n in SH)if(!keep.some(k=>k.sh==n)&&SH[n].mesh){world.remove(SH[n].mesh);SH[n].mesh.geometry.dispose();SH[n].mesh.material.uniforms.map.value.dispose();delete SH[n]}},1800)}
-function enter(i){const st=STOPS[i];busy=true;prep(st);const same=cur>=0&&shownKey==key(st);
+function enter(i){const st=STOPS[i];busy=true;prep(st);leave(st);const same=cur>=0&&shownKey==key(st);
   if(same){const w=()=>{if(!ready(st))return setTimeout(w,60);show(i);busy=false;lock=performance.now()+500};w();return}
   const d=TDIR[i%TDIR.length],sg=i<cur?-1:1;td=cur<0?[0,0,1]:[d[0]*sg,d[1]*sg,d[2]];trav=cur<0?1:.001;travT=1;const w=()=>{if(trav<1||!ready(st))return setTimeout(w,50);show(i);travT=0;busy=false;lock=performance.now()+900};w()}
 addEventListener('wheel',e=>{if(busy||performance.now()<lock)return;if(e.target.closest&&e.target.closest('#panel,#dock'))return;const d=Math.max(-1,Math.min(1,e.deltaY/100))*.26;let n=P+d;if(n>=cur+1)n=cur+1.02;else if(n<cur)n=cur-.02;P=Math.max(0,Math.min(STOPS.length-.01,n))},{passive:true});
